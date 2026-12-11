@@ -3,6 +3,7 @@ export const designCollections = [
   { id: 'all', name: 'All designs' },
   { id: 'community', name: 'Community' },
   { id: 'gachiakuta', name: 'Gachiakuta', searchTerms: ['Rudo', 'Enjin', 'Zanka', 'Riyo', 'Cleaners'] },
+  { id: 'noctis', name: 'Final Fantasy XV: Noctis', searchTerms: ['Final Fantasy', 'FFXV', 'Noctis Lucis Caelum'] },
   { id: 'transformers', name: 'Transformers', searchTerms: ['Autobots', 'Decepticons', 'Cybertron'] },
   { id: 'wuthering-waves', name: 'Wuthering Waves', searchTerms: ['WuWa', 'Wuthering'] },
   { id: 'cars', name: 'Cars', searchTerms: ['car wallpaper', 'automotive', 'sports car', 'Porsche', 'Ferrari', 'McLaren'] },

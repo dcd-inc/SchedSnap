@@ -7062,5 +7062,47 @@ export default {
     "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1793793044/schedsnap/wallpapers/scenic/capybara-blushing-closeup/mobile-3cba08b2c5102d21.png",
     "width": 1080,
     "height": 2400
+  },
+  "/wallpapers/scenic/noctis-crownward/mobile.png": {
+    "cloud": "djfyq0jyz",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-crownward/mobile-e96b9707087d3f6d",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965058/schedsnap/wallpapers/scenic/noctis-crownward/mobile-e96b9707087d3f6d.png",
+    "width": 1080,
+    "height": 2400
+  },
+  "/wallpapers/scenic/noctis-lucian-eclipse/mobile.png": {
+    "cloud": "djfyq0jyz",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-lucian-eclipse/mobile-67e64f88b21a79d8",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965058/schedsnap/wallpapers/scenic/noctis-lucian-eclipse/mobile-67e64f88b21a79d8.png",
+    "width": 1080,
+    "height": 2400
+  },
+  "/wallpapers/scenic/noctis-midnight-profile/mobile.png": {
+    "cloud": "djfyq0jyz",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-midnight-profile/mobile-e528117e2cd0b47c",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965059/schedsnap/wallpapers/scenic/noctis-midnight-profile/mobile-e528117e2cd0b47c.png",
+    "width": 1080,
+    "height": 2400
+  },
+  "/wallpapers/scenic/noctis-silver-hour/mobile.png": {
+    "cloud": "djfyq0jyz",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-silver-hour/mobile-7074f5598c75e9cd",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965062/schedsnap/wallpapers/scenic/noctis-silver-hour/mobile-7074f5598c75e9cd.png",
+    "width": 1080,
+    "height": 2400
+  },
+  "/wallpapers/scenic/noctis-pale-horizon/mobile.png": {
+    "cloud": "djfyq0jyz",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-pale-horizon/mobile-94772be9a75d959c",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965063/schedsnap/wallpapers/scenic/noctis-pale-horizon/mobile-94772be9a75d959c.png",
+    "width": 1080,
+    "height": 2400
+  },
+  "/wallpapers/scenic/noctis-ivory-edge/mobile.png": {
+    "cloud": "djfyq0jyz",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-ivory-edge/mobile-fa78c3ab11e66913",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965064/schedsnap/wallpapers/scenic/noctis-ivory-edge/mobile-fa78c3ab11e66913.png",
+    "width": 1080,
+    "height": 2400
   }
 };
