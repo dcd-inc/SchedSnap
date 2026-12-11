@@ -91,15 +91,15 @@
 @media (min-width: 761px) {
   .creator-toolbar-upload { display: none; }
   .creator-design-grid {
-    --creator-card-max-width: 192px;
+    --creator-card-max-width: 320px;
     /* Leave room for the header, search, filters and card details. */
-    --creator-card-width: clamp(128px, (100dvh - var(--iab-h, 0px) - 348px) * var(--wallpaper-ratio), var(--creator-card-max-width));
+    --creator-card-width: clamp(128px, (100dvh - var(--iab-h, 0px) - 340px) * var(--wallpaper-ratio), var(--creator-card-max-width));
     grid-template-columns: repeat(auto-fill, min(calc((100% - 16px) / 2), var(--creator-card-width)));
-    align-items: start;
+    align-items: stretch;
   }
-  .creator-design-grid[data-device="tablet"] { --creator-card-max-width: 248px; }
-  .creator-design-grid[data-device="laptop"] { --creator-card-max-width: 304px; }
-  .creator-design-grid .creator-upload-tile { display: flex; padding: 12px; }
+  .creator-design-grid[data-device="tablet"] { --creator-card-max-width: 400px; }
+  .creator-design-grid[data-device="laptop"] { --creator-card-max-width: 480px; }
+  .creator-design-grid .creator-upload-tile { display: flex; padding: 12px; border-radius: 14px; }
   .creator-upload-tile:enabled { cursor: pointer; }
   .creator-upload-tile:disabled { opacity: .55; }
   .creator-submissions .gallery-empty-state { align-items: flex-start; padding: 0 0 16px; text-align: left; }
