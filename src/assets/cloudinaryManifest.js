@@ -7104,40 +7104,5 @@ export default {
     "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965064/schedsnap/wallpapers/scenic/noctis-ivory-edge/mobile-fa78c3ab11e66913.png",
     "width": 1080,
     "height": 2400
-  },
-  "/wallpapers/scenic/noctis-blue-signal/mobile.png": {
-    "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-blue-signal/mobile-6476919364baf28a",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965712/schedsnap/wallpapers/scenic/noctis-blue-signal/mobile-6476919364baf28a.png",
-    "width": 1080,
-    "height": 2400
-  },
-  "/wallpapers/scenic/noctis-lantern-light/mobile.png": {
-    "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-lantern-light/mobile-efd77be0d55ad502",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965722/schedsnap/wallpapers/scenic/noctis-lantern-light/mobile-efd77be0d55ad502.png",
-    "width": 1080,
-    "height": 2400
-  },
-  "/wallpapers/scenic/noctis-porchside/mobile.png": {
-    "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-porchside/mobile-baf1466f59792f18",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965718/schedsnap/wallpapers/scenic/noctis-porchside/mobile-baf1466f59792f18.png",
-    "width": 1080,
-    "height": 2400
-  },
-  "/wallpapers/scenic/noctis-amber-profile/mobile.png": {
-    "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-amber-profile/mobile-3fde42a19963097d",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965725/schedsnap/wallpapers/scenic/noctis-amber-profile/mobile-3fde42a19963097d.png",
-    "width": 1080,
-    "height": 2400
-  },
-  "/wallpapers/scenic/noctis-royal-pinstripe/mobile.png": {
-    "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-royal-pinstripe/mobile-ce0b9da3685dacef",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965721/schedsnap/wallpapers/scenic/noctis-royal-pinstripe/mobile-ce0b9da3685dacef.png",
-    "width": 1080,
-    "height": 2400
   }
 };
