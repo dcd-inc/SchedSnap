@@ -3,6 +3,8 @@ import { galleryCategories, matchesGalleryCategory } from '../config/collections
 export const designGalleryCategories = galleryCategories;
 export const matchesDesignGalleryCategory = matchesGalleryCategory;
 
+const categoryPriority = { all: 2, noctis: 1 };
+
 export function rankGalleryCategories(categories, templates, likes, downloads) {
   const scores = new Map(categories.map(category => [category.id, 0]));
   for (const template of templates) {
@@ -14,9 +16,6 @@ export function rankGalleryCategories(categories, templates, likes, downloads) {
       }
     }
   }
-  return [...categories].sort((a, b) => {
-    if (a.id === 'all') return -1;
-    if (b.id === 'all') return 1;
-    return scores.get(b.id) - scores.get(a.id);
-  });
+  return [...categories].sort((a, b) =>
+    (categoryPriority[b.id] ?? 0) - (categoryPriority[a.id] ?? 0) || scores.get(b.id) - scores.get(a.id));
 }
