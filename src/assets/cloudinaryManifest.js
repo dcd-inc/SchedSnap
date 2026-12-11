@@ -7065,15 +7065,15 @@ export default {
   },
   "/wallpapers/scenic/noctis-crownward/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-crownward/mobile-e96b9707087d3f6d",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965058/schedsnap/wallpapers/scenic/noctis-crownward/mobile-e96b9707087d3f6d.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-crownward/mobile-bdfaa4fd712fb535",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966168/schedsnap/wallpapers/scenic/noctis-crownward/mobile-bdfaa4fd712fb535.png",
     "width": 1080,
     "height": 2400
   },
   "/wallpapers/scenic/noctis-lucian-eclipse/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-lucian-eclipse/mobile-67e64f88b21a79d8",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965058/schedsnap/wallpapers/scenic/noctis-lucian-eclipse/mobile-67e64f88b21a79d8.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-lucian-eclipse/mobile-5f1d3a1b73958d4e",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966170/schedsnap/wallpapers/scenic/noctis-lucian-eclipse/mobile-5f1d3a1b73958d4e.png",
     "width": 1080,
     "height": 2400
   },
@@ -7086,8 +7086,8 @@ export default {
   },
   "/wallpapers/scenic/noctis-silver-hour/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-silver-hour/mobile-7074f5598c75e9cd",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965062/schedsnap/wallpapers/scenic/noctis-silver-hour/mobile-7074f5598c75e9cd.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-silver-hour/mobile-0b621653d3938a02",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966176/schedsnap/wallpapers/scenic/noctis-silver-hour/mobile-0b621653d3938a02.png",
     "width": 1080,
     "height": 2400
   },
@@ -7100,8 +7100,36 @@ export default {
   },
   "/wallpapers/scenic/noctis-ivory-edge/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-ivory-edge/mobile-fa78c3ab11e66913",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965064/schedsnap/wallpapers/scenic/noctis-ivory-edge/mobile-fa78c3ab11e66913.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-ivory-edge/mobile-7343f47f2ebf453d",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966170/schedsnap/wallpapers/scenic/noctis-ivory-edge/mobile-7343f47f2ebf453d.png",
+    "width": 1080,
+    "height": 2400
+  },
+  "/wallpapers/scenic/noctis-lantern-light/mobile.png": {
+    "cloud": "djfyq0jyz",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-lantern-light/mobile-7e2bac4288f6cb67",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966170/schedsnap/wallpapers/scenic/noctis-lantern-light/mobile-7e2bac4288f6cb67.png",
+    "width": 1080,
+    "height": 2400
+  },
+  "/wallpapers/scenic/noctis-royal-pinstripe/mobile.png": {
+    "cloud": "djfyq0jyz",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-royal-pinstripe/mobile-38061c2f7d0e21e7",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966174/schedsnap/wallpapers/scenic/noctis-royal-pinstripe/mobile-38061c2f7d0e21e7.png",
+    "width": 1080,
+    "height": 2400
+  },
+  "/wallpapers/scenic/noctis-porchside/mobile.png": {
+    "cloud": "djfyq0jyz",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-porchside/mobile-9ad478fa74b432bf",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966175/schedsnap/wallpapers/scenic/noctis-porchside/mobile-9ad478fa74b432bf.png",
+    "width": 1080,
+    "height": 2400
+  },
+  "/wallpapers/scenic/noctis-amber-profile/mobile.png": {
+    "cloud": "djfyq0jyz",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-amber-profile/mobile-e0b6c931aee3de71",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966175/schedsnap/wallpapers/scenic/noctis-amber-profile/mobile-e0b6c931aee3de71.png",
     "width": 1080,
     "height": 2400
   }
