@@ -78,10 +78,10 @@ export function mascotPosition(template) {
 export function galleryPreviewTemplate(template) {
   if (!template) return template;
   // Noctis portraits need the schedule higher so the lower artwork has room.
-  const verticalPosition = template.collection === 'noctis' ? -96 : 0;
+  const noctis = template.collection === 'noctis';
   return { ...template, topMargin: 0, bottomMargin: 0, leftMargin: 0, rightMargin: 0,
-    leftMarginEnabled: false, rightMarginEnabled: false, horizontalPosition: 0, verticalPosition,
-    ...(template.collection === 'noctis' ? { containerHeight: 80 } : {}) };
+    leftMarginEnabled: false, rightMarginEnabled: false, horizontalPosition: 0, verticalPosition: noctis ? -100 : 0,
+    ...(noctis ? { containerHeight: 80 } : {}) };
 }
 
 export function customizeWallpaperTemplate(template, settings = {}, device = template?.device) {
