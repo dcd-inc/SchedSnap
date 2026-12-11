@@ -7135,15 +7135,15 @@ export default {
   },
   "/wallpapers/scenic/noctis-evening-formal/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-evening-formal/mobile-2408aab2d239b6f5",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796968231/schedsnap/wallpapers/scenic/noctis-evening-formal/mobile-2408aab2d239b6f5.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-evening-formal/mobile-76f86a1d113788d1",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796968515/schedsnap/wallpapers/scenic/noctis-evening-formal/mobile-76f86a1d113788d1.png",
     "width": 1080,
     "height": 2400
   },
   "/wallpapers/scenic/noctis-blue-ember/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-blue-ember/mobile-f67f81b1baa450c9",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796968232/schedsnap/wallpapers/scenic/noctis-blue-ember/mobile-f67f81b1baa450c9.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-blue-ember/mobile-5a2ffb9a209156f6",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796968515/schedsnap/wallpapers/scenic/noctis-blue-ember/mobile-5a2ffb9a209156f6.png",
     "width": 1080,
     "height": 2400
   }
