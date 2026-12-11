@@ -7,6 +7,8 @@ const designs = [
   ['amber-profile', 'Amber Profile', '#ead8b5', '#33271e', '#fff4df'],
   ['lantern-light', 'Lantern Light', '#dce7e8', '#17212c', '#f4f8f9'],
   ['porchside', 'Porchside', '#e4d6c9', '#322720', '#fff8ef'],
+  ['evening-formal', 'Evening Formal', '#27201a', '#f8f2e9', '#362d26', '@iPromptography'],
+  ['blue-ember', 'Blue Ember', '#100e17', '#edf4ff', '#20293d'],
 ];
 
 export const noctisTemplates = designs.map(([slug, name, background, ink, surface, artistCredit]) => {
