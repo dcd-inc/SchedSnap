@@ -6,6 +6,7 @@ import { generativePatternMap } from '../assets/generativePatterns.js';
 import './collectionFilters.css';
 
 const collectionSubjects = {
+  noctis: ['noctis-blue-ember', 1.3],
   transformers: ['transformers-steel-and-scarlet', 1.3],
   'wuthering-waves': ['wuwa-silver-resonance', 1.5],
   cars: ['cars-blush-hibiscus', 1.2],
@@ -31,6 +32,7 @@ const collectionSubjects = {
 };
 
 const collectionColors = {
+  noctis: '#dfe4ef',
   transformers: '#e8e1d3', 'wuthering-waves': '#dce9ec', cars: '#f4dfe4',
   anime: '#e0e4f4', naruto: '#f5e2cd', arcane: '#e6dcf0', collage: '#e8e3da',
   graffiti: '#e6ebd4', flowers: '#f2dce7', doodle: '#f1e9c9', sanrio: '#f5e0ef',
@@ -91,7 +93,7 @@ export default function CollectionFilters({ categories, templates, value, onChan
     if (!selected) return;
     if (selected.offsetLeft < node.scrollLeft) node.scrollTo({ left: selected.offsetLeft });
     else if (selected.offsetLeft + selected.offsetWidth > node.scrollLeft + node.clientWidth) node.scrollTo({ left: selected.offsetLeft + selected.offsetWidth - node.clientWidth });
-  }, [value]);
+  }, [value, categories]);
   function scroll(direction) {
     strip.current.scrollBy({ left: direction * strip.current.clientWidth * .75, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
@@ -100,7 +102,7 @@ export default function CollectionFilters({ categories, templates, value, onChan
     <div ref={strip} className="collection-filter-strip">
       {categories.map(category => <button key={category.id} type="button" className={`collection-chip${category.id === 'all' ? ' collection-chip-all' : ''}`} style={{ '--collection-color': collectionColors[category.id] }} aria-pressed={value === category.id} aria-controls={controls} onClick={() => onChange(category.id)}>
         <CollectionThumbnail category={category} template={previews[category.id]} />
-        <span className="collection-chip-name">{category.name}</span>
+        <span className="collection-chip-name">{category.chipLabel ?? category.name}</span>
       </button>)}
     </div>
     <button type="button" className="collection-scroll collection-scroll-next" aria-label="Next collections" disabled={edges.end} onClick={() => scroll(1)}><ChevronRight size={20} aria-hidden="true" /></button>

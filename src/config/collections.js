@@ -1,6 +1,7 @@
 
 export const designCollections = [
   { id: 'all', name: 'All designs' },
+  { id: 'noctis', name: 'Final Fantasy XV: Noctis', chipLabel: 'Noctis', searchTerms: ['Final Fantasy', 'FFXV', 'Noctis Lucis Caelum'] },
   { id: 'community', name: 'Community' },
   { id: 'gachiakuta', name: 'Gachiakuta', searchTerms: ['Rudo', 'Enjin', 'Zanka', 'Riyo', 'Cleaners'] },
   { id: 'transformers', name: 'Transformers', searchTerms: ['Autobots', 'Decepticons', 'Cybertron'] },

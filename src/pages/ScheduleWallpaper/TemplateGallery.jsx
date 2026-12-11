@@ -9,7 +9,7 @@ import { useCatalogStatus } from '../../lib/catalogContext.js';
 import { WallpaperCanvas } from './CanvasPreview.jsx';
 import WallpaperViewer from './WallpaperViewer.jsx';
 import { customizeWallpaperTemplate, galleryPreviewTemplate } from '../../utils/wallpaperTheme.js';
-import { designGalleryCategories as galleryCategories, matchesDesignGalleryCategory as matchesGalleryCategory } from '../../utils/galleryCategories.js';
+import { designGalleryCategories as galleryCategories, matchesDesignGalleryCategory as matchesGalleryCategory, rankGalleryCategories } from '../../utils/galleryCategories.js';
 import { templateProperties, trackEvent } from '../../lib/analytics.js';
 import useDesignDownloads from '../../lib/useDesignDownloads.js';
 import CollectionFilters from '../../components/CollectionFilters.jsx';
@@ -34,11 +34,18 @@ export default function TemplateGallery({ onUpload, selectedId, settings = {}, s
   const designResolution = () => deviceResolutions[device];
   const category = ['chikawa', 'little-friends'].includes(selectedCategory) ? 'chiikawa' : galleryCategories.some((item) => item.id === selectedCategory) ? selectedCategory : 'all';
   const [preview, setPreview] = useState(null);
+  const [showSchedule, setShowSchedule] = useState(null);
   const { likes, rankingLikes, loading: likesLoading, pending, error: likeError, refresh: refreshLikes, toggle: toggleLike } = useDesignLikes();
   const { downloads, loading: downloadsLoading, error: downloadError, refresh: refreshDownloads } = useDesignDownloads(device);
   const loading = catalogLoading || (sort === 'likes' && likesLoading) || (sort === 'downloads' && downloadsLoading);
   const isSearching = Boolean(searchQuery && searchQuery.trim());
   const activeCategory = isSearching ? 'all' : category;
+  const previewWithSchedule = showSchedule ?? (activeCategory !== 'noctis');
+  const rankedCategories = useMemo(() => {
+    if (catalogLoading || likesLoading || downloadsLoading) return galleryCategories;
+    const eligible = wallpaperTemplates.filter(item => supportsTemplateDevice(item, device));
+    return rankGalleryCategories(galleryCategories, eligible, rankingLikes, downloads);
+  }, [catalogLoading, likesLoading, downloadsLoading, wallpaperTemplates, device, rankingLikes, downloads]);
 
   const visibleTemplates = useMemo(() => {
     const matching = isSearching
@@ -59,7 +66,7 @@ export default function TemplateGallery({ onUpload, selectedId, settings = {}, s
       <DevicePicker value={previewLayout} onChange={onLayoutChange} label="Preview schedule layout" options={scheduleLayoutOptions(device).map(option => [option.value, option.label, layoutIcons[option.value]])} />
       <DevicePicker value={previewStyle} onChange={onStyleChange} label="Preview style" options={stylePickerOptions} />
       </div>
-      <CollectionFilters categories={galleryCategories} templates={wallpaperTemplates} device={device} value={activeCategory} controls="template-gallery" onChange={id => {
+      <CollectionFilters categories={rankedCategories} templates={wallpaperTemplates} device={device} value={activeCategory} controls="template-gallery" onChange={id => {
         if (isSearching && onClearSearch) {
           onClearSearch();
         }
@@ -69,6 +76,10 @@ export default function TemplateGallery({ onUpload, selectedId, settings = {}, s
         }
       }} />
     </div>
+    <label className="appearance-switch">
+      <input type="checkbox" checked={previewWithSchedule} onChange={event => setShowSchedule(event.target.checked)} aria-controls="template-gallery" />
+      Show schedule on thumbnails
+    </label>
     {activeCategory === 'community' && <section className="gallery-contribute" aria-labelledby="gallery-contribute-title">
       <div>
         <h2 id="gallery-contribute-title">Get your design featured</h2>
@@ -125,7 +136,7 @@ export default function TemplateGallery({ onUpload, selectedId, settings = {}, s
       {!loading && visibleTemplates.slice(0, galleryCount).map((original) => { const base = galleryPreviewTemplate(original); const item = { ...customizeWallpaperTemplate(base, { ...settings[original.id], scheduleLayout: previewLayout, containerStyle: previewStyle }, device), scheduleTitle, device }; const isNew = isNewTemplate(original); const fullResolution = designResolution(item); const thumbnailResolution = { ...fullResolution, width: thumbnailWidth, height: Math.round(thumbnailWidth * fullResolution.height / fullResolution.width) }; const vote = likes[item.id]; const openPreview = () => { setPreview(item); trackEvent('template_previewed', templateProperties(item)); }; return <div key={item.id} className="template-card min-w-0">
         <button type="button" aria-label={`Preview ${item.name}${isNew ? ', New design' : ''}`} aria-haspopup="dialog" onClick={openPreview} className="template-option block w-full rounded-xl text-left">
         <div className={`template-art w-full overflow-hidden rounded-xl ${selectedId === item.id ? 'outline-2 -outline-offset-2 outline-ink' : ''}`}>
-          <WallpaperCanvas lazy schedule={schedule?.classes.length ? schedule : previewSchedule(item)} template={item} resolution={thumbnailResolution} className="block h-auto w-full" label={`${item.name} with ${schedule?.classes.length ? 'your' : 'sample'} classes`} />
+          <WallpaperCanvas lazy schedule={schedule?.classes.length ? schedule : previewSchedule(item)} template={previewWithSchedule ? item : { ...item, wallpaperOnly: true }} resolution={thumbnailResolution} className="block h-auto w-full" label={previewWithSchedule ? `${item.name} with ${schedule?.classes.length ? 'your' : 'sample'} classes` : `${item.name} artwork`} />
           {isNew && <span className="template-new-badge">New</span>}
         </div>
         </button>

@@ -60,7 +60,7 @@ export default function ScheduleWallpaper() {
   const [customizeRequest, setCustomizeRequest] = useState(0);
   const resolution = deviceResolutions[device];
   const previewLayout = scheduleLayoutOptions(device).some(option => option.value === search.get('layout')) ? search.get('layout') : 'stacked';
-  const previewStyle = ['glass', 'solid', 'colored', 'colored-glass', 'outline', 'none'].includes(search.get('style')) ? search.get('style') : 'glass';
+  const previewStyle = ['glass', 'solid', 'colored', 'colored-glass', 'outline', 'none'].includes(search.get('style')) ? search.get('style') : search.get('collection') === 'noctis' ? 'solid' : 'glass';
   function changeStyle(next) {
     trackEvent('gallery_style_changed', { container_style: next, device });
     setSearch(previous => { const params = new URLSearchParams(previous); params.set('style', next); return params; });

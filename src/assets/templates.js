@@ -18,6 +18,7 @@ import { animeTemplates } from './animeTemplates.js';
 import { jinxTemplates } from './jinxTemplates.js';
 import { arcaneTemplates } from './arcaneTemplates.js';
 import { gachiakutaTemplates } from './gachiakutaTemplates.js';
+import { noctisTemplates } from './noctisTemplates.js';
 import { transformersTemplates } from './transformersTemplates.js';
 import { wutheringWavesTemplates } from './wutheringWavesTemplates.js';
 import { narutoTemplates } from './narutoTemplates.js';
@@ -52,6 +53,7 @@ export const wallpaperTemplates = [
   ...arcaneTemplates,
   ...wutheringWavesTemplates,
   ...gachiakutaTemplates,
+  ...noctisTemplates,
   ...transformersTemplates,
   ...narutoTemplates,
   ...collageTemplates,
