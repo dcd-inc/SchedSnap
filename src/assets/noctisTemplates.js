@@ -10,9 +10,6 @@ const designs = [
   ['evening-formal', 'Evening Formal', '#27201a', '#f8f2e9', '#362d26', '@iPromptography'],
   ['blue-ember', 'Blue Ember', '#100e17', '#edf4ff', '#20293d'],
   ['night-watch', 'Night Watch', '#0b1014', '#f2f5fa', '#18212b', '@iPromptography'],
-  ['golden-gaze', 'Golden Gaze', '#65727a', '#1b2026', '#edf0ef'],
-  ['garden-reverie', 'Garden Reverie', '#8a947b', '#22271f', '#f0f2e9', 'TifaCaelum / NOCTIFA'],
-  ['dusk-overlook', 'Dusk Overlook', '#efbc95', '#34231e', '#fff0de', '@iPromptography'],
 ];
 
 export const noctisTemplates = designs.map(([slug, name, background, ink, surface, artistCredit]) => {
