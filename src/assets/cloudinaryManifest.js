@@ -7153,26 +7153,5 @@ export default {
     "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796971829/schedsnap/wallpapers/scenic/noctis-night-watch/mobile-2c38707915e5653c.png",
     "width": 1080,
     "height": 2400
-  },
-  "/wallpapers/scenic/noctis-dusk-overlook/mobile.png": {
-    "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-dusk-overlook/mobile-4d6cb000618e78c5",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796971834/schedsnap/wallpapers/scenic/noctis-dusk-overlook/mobile-4d6cb000618e78c5.png",
-    "width": 1080,
-    "height": 2400
-  },
-  "/wallpapers/scenic/noctis-garden-reverie/mobile.png": {
-    "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-garden-reverie/mobile-3bd579b35f9abed3",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796971834/schedsnap/wallpapers/scenic/noctis-garden-reverie/mobile-3bd579b35f9abed3.png",
-    "width": 1080,
-    "height": 2400
-  },
-  "/wallpapers/scenic/noctis-golden-gaze/mobile.png": {
-    "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-golden-gaze/mobile-cd17aad6666668cf",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796971837/schedsnap/wallpapers/scenic/noctis-golden-gaze/mobile-cd17aad6666668cf.png",
-    "width": 1080,
-    "height": 2400
   }
 };
