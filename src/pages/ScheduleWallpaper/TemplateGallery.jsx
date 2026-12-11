@@ -34,13 +34,12 @@ export default function TemplateGallery({ onUpload, selectedId, settings = {}, s
   const designResolution = () => deviceResolutions[device];
   const category = ['chikawa', 'little-friends'].includes(selectedCategory) ? 'chiikawa' : galleryCategories.some((item) => item.id === selectedCategory) ? selectedCategory : 'all';
   const [preview, setPreview] = useState(null);
-  const [showSchedule, setShowSchedule] = useState(null);
+  const [previewWithSchedule, setPreviewWithSchedule] = useState(true);
   const { likes, rankingLikes, loading: likesLoading, pending, error: likeError, refresh: refreshLikes, toggle: toggleLike } = useDesignLikes();
   const { downloads, loading: downloadsLoading, error: downloadError, refresh: refreshDownloads } = useDesignDownloads(device);
   const loading = catalogLoading || (sort === 'likes' && likesLoading) || (sort === 'downloads' && downloadsLoading);
   const isSearching = Boolean(searchQuery && searchQuery.trim());
   const activeCategory = isSearching ? 'all' : category;
-  const previewWithSchedule = showSchedule ?? (activeCategory !== 'noctis');
   const rankedCategories = useMemo(() => {
     if (catalogLoading || likesLoading || downloadsLoading) return galleryCategories;
     const eligible = wallpaperTemplates.filter(item => supportsTemplateDevice(item, device));
@@ -77,7 +76,7 @@ export default function TemplateGallery({ onUpload, selectedId, settings = {}, s
       }} />
     </div>
     <label className="appearance-switch">
-      <input type="checkbox" checked={previewWithSchedule} onChange={event => setShowSchedule(event.target.checked)} aria-controls="template-gallery" />
+      <input type="checkbox" checked={previewWithSchedule} onChange={event => setPreviewWithSchedule(event.target.checked)} aria-controls="template-gallery" />
       Show schedule on thumbnails
     </label>
     {activeCategory === 'community' && <section className="gallery-contribute" aria-labelledby="gallery-contribute-title">

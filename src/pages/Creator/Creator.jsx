@@ -174,6 +174,7 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
   const matching = rows?.filter(row => (row.device ?? 'mobile') === device && (filter === 'all' || row.status === filter || (filter === 'in_review' && row.status === 'publishing'))
     && row.title.toLowerCase().includes(search));
   const visible = matching && sortTemplatesByLikes(matching, likes, sort, downloads, row => `community-${row.id}`);
+  const cardSize = artworkCardSize(device);
   const filters = [
     ['all', 'All', ListFilter],
     ['in_review', statuses.in_review, Clock],
@@ -238,7 +239,7 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
         <section className="creator-submissions" aria-label="Artwork list" aria-busy={loading}>
             <div className="creator-toolbar">
               <WallpaperSearchField value={query} onChange={setQuery} label="Search designs" placeholder="Search designs" iconLeft showPopular={false} />
-              <button className="button-primary" type="button" aria-haspopup="dialog" disabled={saving} onClick={() => setChoosingDevice(true)}><ImagePlus size={18} aria-hidden="true" />Upload design</button>
+              <button className="button-primary creator-toolbar-upload" type="button" aria-haspopup="dialog" disabled={saving} onClick={() => setChoosingDevice(true)}><ImagePlus size={18} aria-hidden="true" />Upload design</button>
             </div>
             <div className="creator-filters" role="group" aria-label="Filter by status">
               <SortPicker value={sort} onChange={setSort} />
@@ -251,10 +252,15 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
               <p>{search || filter !== 'all' ? 'No artwork matches your filters.' : `No ${deviceLabels[device].toLowerCase()} artwork yet.`}</p>
               {(search || filter !== 'all') && <button className="button-secondary" type="button" onClick={() => { setFilter('all'); setQuery(''); }}>Clear filters</button>}
             </div>}
-            {!!visible?.length && <div className="admin-design-grid creator-design-grid">{visible.map(row => <article key={row.id} className="admin-design">
+            <div className="admin-design-grid creator-design-grid" data-device={device} style={{ '--wallpaper-ratio': cardSize.width / cardSize.height }}>
+              <button className="gallery-upload-card creator-upload-tile" type="button" aria-haspopup="dialog" disabled={saving} onClick={() => setChoosingDevice(true)}>
+                <span className="gallery-upload-card-icon"><Plus size={28} aria-hidden="true" /></span>
+                <strong>Upload design</strong>
+              </button>
+              {visible?.map(row => <article key={row.id} className="admin-design">
               <div className="admin-design-artwork">
                 <WallpaperCanvas lazy showLoadingSkeleton={false} schedule={sampleSchedule} template={{ ...communityWallpaperStyle, id: row.id, device, image: row.preview, scheduleLayout: previewLayout }}
-                  resolution={artworkCardSize(device)} className="block w-full h-auto" label={`${row.title} preview`} />
+                  resolution={cardSize} className="block w-full h-auto" label={`${row.title} preview`} />
                 <span className={`admin-status ${row.status === 'published' ? 'admin-status-published' : ['in_review', 'needs_changes'].includes(row.status) ? 'admin-status-draft' : ''}`}>{statuses[row.status]}</span>
               </div>
               <div className="admin-design-footer">
@@ -293,7 +299,8 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
                   <button className="creator-link" type="button" disabled={saving} onClick={() => setConfirmDelete(null)}>Cancel</button>
                   <button className="creator-link creator-danger" type="button" disabled={saving} onClick={() => remove(row)}>{saving ? 'Deleting…' : 'Confirm delete'}</button>
                 </div>}
-            </article>)}</div>}
+            </article>)}
+            </div>
         </section>
       </div>
     </div>
@@ -306,7 +313,7 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
       <div className="design-preview-body">
         <div className="admin-design-artwork creator-design-view-artwork">
           <WallpaperCanvas schedule={sampleSchedule} template={{ ...communityWallpaperStyle, id: viewing.id, device, image: viewing.preview, scheduleLayout: previewLayout }}
-            resolution={artworkCardSize(device)} label={`${viewing.title} preview`} />
+            resolution={cardSize} label={`${viewing.title} preview`} />
           <span className="admin-status admin-status-published">{statuses[viewing.status]}</span>
         </div>
       </div>
