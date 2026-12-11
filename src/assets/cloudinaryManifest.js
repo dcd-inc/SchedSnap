@@ -7065,43 +7065,43 @@ export default {
   },
   "/wallpapers/scenic/noctis-crownward/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-crownward/mobile-bdfaa4fd712fb535",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966168/schedsnap/wallpapers/scenic/noctis-crownward/mobile-bdfaa4fd712fb535.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-crownward/mobile-5a7562a6983ad123",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966342/schedsnap/wallpapers/scenic/noctis-crownward/mobile-5a7562a6983ad123.png",
     "width": 1080,
     "height": 2400
   },
   "/wallpapers/scenic/noctis-lucian-eclipse/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-lucian-eclipse/mobile-5f1d3a1b73958d4e",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966170/schedsnap/wallpapers/scenic/noctis-lucian-eclipse/mobile-5f1d3a1b73958d4e.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-lucian-eclipse/mobile-8f1026df4cbbfd4a",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966344/schedsnap/wallpapers/scenic/noctis-lucian-eclipse/mobile-8f1026df4cbbfd4a.png",
     "width": 1080,
     "height": 2400
   },
   "/wallpapers/scenic/noctis-midnight-profile/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-midnight-profile/mobile-e528117e2cd0b47c",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965059/schedsnap/wallpapers/scenic/noctis-midnight-profile/mobile-e528117e2cd0b47c.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-midnight-profile/mobile-ca613c8d6a65935c",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966343/schedsnap/wallpapers/scenic/noctis-midnight-profile/mobile-ca613c8d6a65935c.png",
     "width": 1080,
     "height": 2400
   },
   "/wallpapers/scenic/noctis-silver-hour/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-silver-hour/mobile-0b621653d3938a02",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966176/schedsnap/wallpapers/scenic/noctis-silver-hour/mobile-0b621653d3938a02.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-silver-hour/mobile-33a7d209d944fb0b",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966349/schedsnap/wallpapers/scenic/noctis-silver-hour/mobile-33a7d209d944fb0b.png",
     "width": 1080,
     "height": 2400
   },
   "/wallpapers/scenic/noctis-pale-horizon/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-pale-horizon/mobile-94772be9a75d959c",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796965063/schedsnap/wallpapers/scenic/noctis-pale-horizon/mobile-94772be9a75d959c.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-pale-horizon/mobile-d858daf41d6243ca",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966349/schedsnap/wallpapers/scenic/noctis-pale-horizon/mobile-d858daf41d6243ca.png",
     "width": 1080,
     "height": 2400
   },
   "/wallpapers/scenic/noctis-ivory-edge/mobile.png": {
     "cloud": "djfyq0jyz",
-    "publicId": "schedsnap/wallpapers/scenic/noctis-ivory-edge/mobile-7343f47f2ebf453d",
-    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966170/schedsnap/wallpapers/scenic/noctis-ivory-edge/mobile-7343f47f2ebf453d.png",
+    "publicId": "schedsnap/wallpapers/scenic/noctis-ivory-edge/mobile-1318f68e81de8c18",
+    "url": "https://res.cloudinary.com/djfyq0jyz/image/upload/v1796966342/schedsnap/wallpapers/scenic/noctis-ivory-edge/mobile-1318f68e81de8c18.png",
     "width": 1080,
     "height": 2400
   },

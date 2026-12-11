@@ -1,22 +1,19 @@
 const designs = [
-  ['ivory-edge', 'Ivory Edge', '#f4f4ed', '#202127', '#fafaf5'],
-  ['silver-hour', 'Silver Hour', '#151518', '#f5f5f5', '#242424'],
+  ['ivory-edge', 'Ivory Edge', '#f6f6ee', '#202127', '#fafaf5'],
+  ['midnight-profile', 'Midnight Profile', '#080b0e', '#f1f5fb', '#18212c'],
+  ['silver-hour', 'Silver Hour', '#d1d1d1', '#f5f5f5', '#242424'],
   ['lucian-eclipse', 'Lucian Eclipse', '#101010', '#f8f8f8', '#242424'],
-  ['crownward', 'Crownward', '#e5eae7', '#f3f6fa', '#1c252d'],
-  ['royal-pinstripe', 'Royal Pinstripe', '#dce8eb', '#17212c', '#f5f8fa', 'Mira Chan'],
-  ['amber-profile', 'Amber Profile', '#ead8b5', '#33271e', '#fff4df'],
-  ['lantern-light', 'Lantern Light', '#dce7e8', '#17212c', '#f4f8f9'],
-  ['porchside', 'Porchside', '#e4d6c9', '#322720', '#fff8ef'],
+  ['pale-horizon', 'Pale Horizon', '#bfd1e1', '#132339', '#edf5fc'],
+  ['crownward', 'Crownward', '#e6ebe8', '#f3f6fa', '#1c252d'],
 ];
 
-export const noctisTemplates = designs.map(([slug, name, background, ink, surface, artistCredit]) => {
+export const noctisTemplates = designs.map(([slug, name, background, ink, surface]) => {
   const id = `noctis-${slug}`;
   const image = `/wallpapers/scenic/${id}/mobile.png`;
   return {
     id, name, collection: 'noctis', mobileOnly: true,
-    ...(artistCredit ? { artistCredit } : {}),
     keywords: 'Final Fantasy XV, FFXV, Noctis Lucis Caelum, Lucis, portrait',
-    background, ink, muted: ink, headingInk: slug === 'crownward' ? '#171b21' : ink,
+    background, ink, muted: ink, headingInk: ['silver-hour', 'crownward'].includes(slug) ? '#171b21' : ink,
     surface, line: ink,
     containerStyle: 'solid', containerShape: 'rounded', containerOpacity: 100,
     particleStyle: 'none', image, deviceImages: { mobile: image },
