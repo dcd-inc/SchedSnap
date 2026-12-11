@@ -78,7 +78,7 @@ export function mascotPosition(template) {
 export function galleryPreviewTemplate(template) {
   if (!template) return template;
   // Noctis portraits need the schedule higher so the lower artwork has room.
-  const verticalPosition = template.collection === 'noctis' ? -90 : 0;
+  const verticalPosition = template.collection === 'noctis' ? -96 : 0;
   return { ...template, topMargin: 0, bottomMargin: 0, leftMargin: 0, rightMargin: 0,
     leftMarginEnabled: false, rightMarginEnabled: false, horizontalPosition: 0, verticalPosition,
     ...(template.collection === 'noctis' ? { containerHeight: 80 } : {}) };
