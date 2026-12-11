@@ -80,7 +80,7 @@ export function galleryPreviewTemplate(template) {
   // Noctis portraits need the schedule higher so the lower artwork has room.
   const noctis = template.collection === 'noctis';
   return { ...template, topMargin: 0, bottomMargin: 0, leftMargin: 0, rightMargin: 0,
-    leftMarginEnabled: false, rightMarginEnabled: false, horizontalPosition: 0, verticalPosition: noctis ? -90 : 0,
+    leftMarginEnabled: false, rightMarginEnabled: false, horizontalPosition: 0, verticalPosition: noctis ? -81 : 0,
     ...(noctis ? { containerHeight: 80 } : {}) };
 }
 
