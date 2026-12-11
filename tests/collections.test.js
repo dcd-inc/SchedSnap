@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import { galleryCategories, matchesGalleryCategory } from '../src/config/collections.js';
 import { genshinTemplates } from '../src/assets/genshinTemplates.js';
 import { searchWallpaperTemplates } from '../src/utils/wallpaperSearch.js';
+import { rankGalleryCategories } from '../src/utils/galleryCategories.js';
+
+test('collection ranking combines engagement and keeps All designs first', () => {
+  const categories = ['all', 'snoopy', 'noctis', 'naruto', 'cars'].map(id => ({ id }));
+  const templates = [
+    { id: 'night', collection: 'noctis' },
+    { id: 'dawn', collection: 'noctis' },
+    { id: 'dog', collection: 'snoopy' },
+  ];
+  const likes = { night: { count: 2 }, dawn: { count: 2 }, dog: { count: 5 } };
+  const ranked = rankGalleryCategories(categories, templates, likes, { night: 2 });
+  assert.deepEqual(ranked.map(category => category.id), ['all', 'noctis', 'snoopy', 'naruto', 'cars']);
+});
 
 test('shared gallery categories include the artwork collections and style filters', () => {
   assert.deepEqual(galleryCategories.map(category => category.id), ['all', 'community', 'gachiakuta', 'noctis', 'transformers', 'wuthering-waves', 'cars', 'anime', 'naruto', 'arcane', 'collage', 'graffiti', 'space', 'fruits', 'flowers', 'doodle', 'sanrio', 'snoopy', 'genshin', 'hunter-x-hunter', 'we-bare-bears', 'domo', 'adventure-time', 'chiikawa', 'ghibli', 'meep', 'capybara', 'pattern']);

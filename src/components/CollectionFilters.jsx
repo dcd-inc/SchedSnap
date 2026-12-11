@@ -91,7 +91,7 @@ export default function CollectionFilters({ categories, templates, value, onChan
     if (!selected) return;
     if (selected.offsetLeft < node.scrollLeft) node.scrollTo({ left: selected.offsetLeft });
     else if (selected.offsetLeft + selected.offsetWidth > node.scrollLeft + node.clientWidth) node.scrollTo({ left: selected.offsetLeft + selected.offsetWidth - node.clientWidth });
-  }, [value]);
+  }, [value, categories]);
   function scroll(direction) {
     strip.current.scrollBy({ left: direction * strip.current.clientWidth * .75, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
