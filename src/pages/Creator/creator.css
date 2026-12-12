@@ -85,11 +85,13 @@
 .creator-preview figcaption { display: grid; justify-items: center; font-size: .875rem; color: var(--color-muted); text-align: center; }
 .creator-submissions { padding-block: 24px; }
 .creator-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.creator-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-bottom: 12px; }
-.creator-toolbar > .wallpaper-search-wrap { flex: 1 1 120px; min-width: 0; }
-.creator-upload-tile { display: none; }
+.creator-toolbar { margin-bottom: 12px; }
+.creator-toolbar > .wallpaper-search-wrap { width: 100%; }
+.creator-design-grid .creator-upload-tile { align-self: start; padding: 12px; }
+.creator-upload-tile:enabled { cursor: pointer; }
+.creator-upload-tile:disabled { opacity: .55; }
+.creator-submissions .gallery-empty-state { align-items: flex-start; padding: 0 0 16px; text-align: left; }
 @media (min-width: 761px) {
-  .creator-toolbar-upload { display: none; }
   .creator-design-grid {
     --creator-card-max-width: 320px;
     /* Leave room for the header, search, filters and card details. */
@@ -99,10 +101,6 @@
   }
   .creator-design-grid[data-device="tablet"] { --creator-card-max-width: 400px; }
   .creator-design-grid[data-device="laptop"] { --creator-card-max-width: 480px; }
-  .creator-design-grid .creator-upload-tile { display: flex; padding: 12px; border-radius: 14px; }
-  .creator-upload-tile:enabled { cursor: pointer; }
-  .creator-upload-tile:disabled { opacity: .55; }
-  .creator-submissions .gallery-empty-state { align-items: flex-start; padding: 0 0 16px; text-align: left; }
 }
 .creator-notice:not(:empty) { margin-block: 9px; }
 .creator-row-actions { padding: 0 12px 12px; font-size: .875rem; overflow-wrap: anywhere; }
@@ -137,6 +135,16 @@
   .creator-form { gap: 20px; }
 }
 @media (max-width: 640px) {
+  .creator-submissions { padding-block: 16px; }
+  .creator-design-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  .creator-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .creator-filters .device-picker { min-width: 0; }
+  .creator-filters .device-picker summary { display: flex; width: 100%; min-height: 44px; gap: 5px; padding: 4px 8px; font-size: .75rem; line-height: 1.15; }
+  .creator-filters .device-picker summary > span { min-width: 0; }
+  .creator-filters .device-picker summary > svg:first-child { display: none; }
+  .creator-filters .device-picker summary > svg { width: 14px; height: 14px; }
+  .creator-filters .device-picker-chevron { margin-inline-start: auto; }
+  .creator-upload-tile .gallery-upload-card-icon { width: 48px; height: 48px; }
   .creator-form { grid-template-columns: minmax(0, 1fr); }
   .creator-preview { --creator-preview-width: 96px; grid-row: 2; padding: 12px; }
 }
