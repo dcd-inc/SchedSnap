@@ -30,11 +30,10 @@ test('rejects unsupported methods, missing configuration, and invalid secrets be
 });
 
 test('queries the database on every authorized call and closes the connection without returning rows', async () => {
-  let queries = 0;
+  const seen = [];
   let closed = 0;
   const sql = async strings => {
-    assert.equal(strings.join(''), 'select 1 from schedsnap_creator.submissions limit 1');
-    queries++;
+    seen.push(strings.join(''));
     return [{ private: 'must not be exposed' }];
   };
   sql.end = async options => { assert.equal(options.timeout, 1); closed++; };
@@ -44,7 +43,12 @@ test('queries the database on every authorized call and closes the connection wi
     assert.equal(response.statusCode, 200);
     assert.deepEqual(response.body, { ok: true });
   }
-  assert.equal(queries, 2);
+  assert.deepEqual(seen, [
+    'select 1 from schedsnap_creator.submissions limit 1',
+    'delete from schedsnap_app.rate_limits where expires_at < now()',
+    'select 1 from schedsnap_creator.submissions limit 1',
+    'delete from schedsnap_app.rate_limits where expires_at < now()',
+  ]);
   assert.equal(closed, 2);
 });
 

@@ -4,6 +4,10 @@ import { createDesignDownloads } from '../server/designDownloads.js';
 import { createDownloadsHandler } from '../api/downloads.js';
 import { sortTemplatesByLikes } from '../src/utils/sortTemplatesByLikes.js';
 
+function createMockDb(handler) {
+  return async (strings, ...values) => handler(strings.join('?').replace(/\s+/g, ' ').trim(), values);
+}
+
 test('downloads count every save separately and keep designs separate', async () => {
   const store = createDesignDownloads({ env: {} });
   assert.deepEqual(await store.read(['one', 'two']), { one: 0, two: 0 });
@@ -32,14 +36,21 @@ test('device counts are isolated, totals include every device, and older totals 
   await assert.rejects(store.record('one', 'unknown'));
 });
 
-test('Redis writes use a device-specific field and old fields are never assigned to a device', async () => {
-  const commands = [];
-  const store = createDesignDownloads({ env: { UPSTASH_REDIS_REST_URL: 'https://redis.example', UPSTASH_REDIS_REST_TOKEN: 'token' }, fetcher: async (_url, options) => {
-    const command = JSON.parse(options.body); commands.push(command);
-    return { ok: true, json: async () => ({ result: command[0] === 'EVAL' ? 2 : ['one', '10', 'one:mobile', '2', 'one:tablet', '1'] }) };
-  } });
+test('Supabase writes use a device-specific key and old rows stay unassigned', async () => {
+  const queries = [];
+  const db = createMockDb((query, values) => {
+    queries.push({ query, values });
+    if (query.startsWith('insert into schedsnap_app.design_downloads')) return [{ count: 2 }];
+    return [
+      { design_id: 'one', device: '', count: '10' },
+      { design_id: 'one', device: 'mobile', count: '2' },
+      { design_id: 'one', device: 'tablet', count: '1' },
+    ];
+  });
+  const store = createDesignDownloads({ env: { SUPABASE_DB_URL: 'postgres://example' }, db });
   assert.equal(await store.record('one', 'mobile'), 2);
-  assert.equal(commands[0].at(-1), 'one:mobile');
+  assert.deepEqual(queries[0].values, ['one', 'mobile']);
+  assert.match(queries[0].query, /on conflict \(design_id, device\) do update/i);
   const summary = await store.summary(['one']);
   assert.equal(summary.downloads.one, 13);
   assert.equal(summary.byDevice.laptop.one, 0);
@@ -63,18 +74,18 @@ test('download API requires a valid device and refuses unsupported design/device
 
 test('production requires persistent storage and increments atomically', async () => {
   await assert.rejects(createDesignDownloads({ env: { NODE_ENV: 'production' } }).record('one'));
-  const commands = [];
-  const store = createDesignDownloads({ env: { UPSTASH_REDIS_REST_URL: 'https://redis.example', UPSTASH_REDIS_REST_TOKEN: 'token' }, fetcher: async (_url, options) => {
-    commands.push(JSON.parse(options.body));
-    return { ok: true, json: async () => ({ result: commands.length === 1 ? 3 : ['one', '3'] }) };
-  } });
+  const queries = [];
+  const db = createMockDb((query, values) => {
+    queries.push({ query, values });
+    if (query.startsWith('insert into schedsnap_app.design_downloads')) return [{ count: '3' }];
+    return [{ design_id: 'one', device: '', count: '3' }];
+  });
+  const store = createDesignDownloads({ env: { SUPABASE_DB_URL: 'postgres://example' }, db });
   assert.equal(await store.record('one'), 3);
-  assert.equal(commands[0][0], 'EVAL');
-  assert.match(commands[0][1], /redis.call\('HGET'/);
-  assert.match(commands[0][1], /redis.call\('HSET'/);
-  assert.deepEqual(commands[0].slice(2), ['1', 'schedsnap:downloads:counts', 'one']);
+  assert.deepEqual(queries[0].values, ['one', '']);
+  assert.match(queries[0].query, /schedsnap_app\.design_downloads/);
   assert.deepEqual(await store.read(['one', 'two']), { one: 3, two: 0 });
-  assert.deepEqual(commands[1], ['HGETALL', 'schedsnap:downloads:counts']);
+  assert.deepEqual(queries[1].values, [['one', 'two']]);
 });
 
 test('sort by hearts, downloads, and release date without mutating catalog', () => {

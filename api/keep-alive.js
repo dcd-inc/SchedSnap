@@ -23,6 +23,7 @@ export function createKeepAliveHandler({ env = process.env, connect = connectCre
     try {
       sql = connect(env);
       await sql`select 1 from schedsnap_creator.submissions limit 1`;
+      await sql`delete from schedsnap_app.rate_limits where expires_at < now()`;
       return response.status(200).json({ ok: true });
     } catch {
       return response.status(503).json({ error: 'Database check failed.' });

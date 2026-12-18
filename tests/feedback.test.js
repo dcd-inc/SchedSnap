@@ -5,6 +5,64 @@ import { createFeedbackHandler } from '../api/feedback.js';
 import { createAdminHandler } from '../api/admin.js';
 import { createSession } from '../server/adminAuth.js';
 
+function createMockFeedbackDb(limit = 10) {
+  const entries = new Map();
+  const counts = new Map();
+  const sql = async (strings, ...values) => {
+    const query = strings.join('?').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (query.startsWith('select count from schedsnap_app.rate_limits')) {
+      const key = `${values[0]}:${values[1]}`;
+      return counts.has(key) ? [{ count: counts.get(key) }] : [];
+    }
+    if (query.startsWith('with reserved as')) {
+      const [bucket, identity, max, , id, payload, createdAt] = values;
+      const key = `${bucket}:${identity}`;
+      const current = counts.get(key) || 0;
+      if (current >= Math.min(max, limit)) return [];
+      counts.set(key, current + 1);
+      entries.set(id, { id, payload: JSON.parse(payload), status: 'open', starred: false, read: false, created_at: createdAt });
+      return [{ id }];
+    }
+    if (query.startsWith('select id, payload, status, starred, read, created_at from schedsnap_app.feedback_entries')) {
+      return [...entries.values()].sort((a, b) => b.created_at - a.created_at || b.id.localeCompare(a.id));
+    }
+    if (query.startsWith('select id from schedsnap_app.feedback_entries where id = any')) {
+      return values[0].filter(id => entries.has(id)).map(id => ({ id }));
+    }
+    if (query.startsWith('update schedsnap_app.feedback_entries set status =') && query.includes('where id = any')) {
+      for (const id of values[1]) entries.get(id).status = values[0];
+      return values[1].map(id => ({ id }));
+    }
+    if (query.startsWith('update schedsnap_app.feedback_entries set read =')) {
+      for (const id of values[1]) entries.get(id).read = values[0];
+      return values[1].map(id => ({ id }));
+    }
+    if (query.startsWith('update schedsnap_app.feedback_entries set starred =') && query.includes('where id = any')) {
+      for (const id of values[1]) entries.get(id).starred = values[0];
+      return values[1].map(id => ({ id }));
+    }
+    if (query.startsWith('update schedsnap_app.feedback_entries set status =')) {
+      const entry = entries.get(values[1]);
+      if (!entry) return [];
+      entry.status = values[0];
+      return [{ id: values[1] }];
+    }
+    if (query.startsWith('update schedsnap_app.feedback_entries set starred =')) {
+      const entry = entries.get(values[1]);
+      if (!entry) return [];
+      entry.starred = values[0];
+      return [{ id: values[1] }];
+    }
+    if (query.startsWith('delete from schedsnap_app.feedback_entries where id = any')) {
+      for (const id of values[0]) entries.delete(id);
+      return values[0].map(id => ({ id }));
+    }
+    throw new Error(`Unexpected query: ${query}`);
+  };
+  sql.begin = async fn => fn(sql);
+  return { sql, entries, counts };
+}
+
 test('ten feedback submissions per IP reach the protected admin inbox and reset at Manila midnight', async () => {
   let time = Date.UTC(2026, 9, 28, 15, 59, 59);
   const env = { IMPORT_LIMIT_SECRET: 'feedback-integration-test', ADMIN_PASSWORD: 'feedback-test-password-long-enough' };
@@ -59,73 +117,35 @@ test('feedback handler validates input and reports storage failures', async () =
   await handler(request, response); assert.equal(response.code, 503);
 });
 
-test('status persists for legacy feedback and can be reopened', async () => {
-  const entry = JSON.stringify({ category: 'Design suggestion', message: 'More capybaras', createdAt: '2026-01-01T00:00:00.000Z' });
-  const statuses = new Map();
-  const fetcher = async (_url, options) => {
-    const [command, key, ...args] = JSON.parse(options.body);
-    const result = command === 'LRANGE' ? [entry] : command === 'HGETALL' ? (key.endsWith(':status') ? [...statuses].flat() : []) : command === 'HSET' ? (statuses.set(args[0], args[1]), 1) : null;
-    return { ok: true, json: async () => ({ result }) };
-  };
-  const store = createFeedbackStore({ env: { UPSTASH_REDIS_REST_URL: 'https://redis.example.com', UPSTASH_REDIS_REST_TOKEN: 'token', IMPORT_LIMIT_SECRET: 'secret' }, fetcher });
-  const [original] = await store.read();
-  assert.equal(original.resolved, false);
-  assert.match(original.id, /^legacy-/);
-  assert.equal(await store.setResolved(original.id, true), true);
-  assert.equal((await store.read())[0].resolved, true);
-  assert.equal(await store.setResolved(original.id, false), true);
-  assert.equal((await store.read())[0].resolved, false);
-  for (const status of ['archived', 'trash', 'open']) {
-    assert.equal(await store.setStatus(original.id, status), true);
-    const [item] = await store.read();
-    assert.equal(item.status, status === 'trash' ? 'open' : status);
-    assert.equal(item.resolved, false);
-    assert.equal(item.message, 'More capybaras');
-  }
-  assert.equal(await store.setStatus('missing', 'trash'), false);
-  await assert.rejects(store.setStatus(original.id, 'invalid'), /Invalid feedback status/);
-  assert.equal(await store.setResolved('missing', true), false);
-});
-
-test('Redis feedback uses allowed hash commands and tolerates legacy list permission denial', async () => {
-  const entries = new Map(); const statuses = new Map(); let count = 0;
-  const fetcher = async (_url, options) => {
-    const [command, ...args] = JSON.parse(options.body);
-    if (command === 'LRANGE') return { ok: false, json: async () => ({ error: "NOPERM User has no permissions to run the 'lrange' command" }) };
-    let result;
-    if (command === 'EVAL') {
-      if (args[1] === '3') {
-        assert.match(args[0], /HDEL/);
-        const payload = JSON.parse(args[5]);
-        assert.deepEqual(payload.legacy, []);
-        for (const id of payload.ids) { entries.delete(id); for (const field of [id, `star:${id}`, `read:${id}`]) statuses.delete(field); }
-        result = 1;
-      } else { assert.match(args[0], /HSET/); entries.set(args[7], args[6]); result = ++count <= 10 ? 1 : 0; }
-    }
-    else if (command === 'HGETALL') result = [...(args[0].endsWith(':status') ? statuses : entries)].flat();
-    else if (command === 'HSET') { for (let index = 1; index < args.length; index += 2) statuses.set(args[index], args[index + 1]); result = 1; }
-    else throw new Error(`Unexpected command: ${command}`);
-    return { ok: true, json: async () => ({ result }) };
-  };
-  const env = { UPSTASH_REDIS_REST_URL: 'https://redis.example.com', UPSTASH_REDIS_REST_TOKEN: 'token', IMPORT_LIMIT_SECRET: 'secret' };
-  const store = createFeedbackStore({ env, fetcher });
+test('Supabase feedback persists submissions, status updates, bulk edits, and deletes atomically', async () => {
+  const { sql, entries } = createMockFeedbackDb(10);
+  const env = { SUPABASE_DB_URL: 'postgres://example', IMPORT_LIMIT_SECRET: 'secret' };
+  const store = createFeedbackStore({ env, db: sql });
   assert.equal(await store.submit({ socket: { remoteAddress: '192.0.2.55' } }, { category: 'Feature request', message: 'A suggestion' }), true);
-  const [item] = await store.read(); assert.equal(item.message, 'A suggestion');
+  const [item] = await store.read();
+  assert.equal(item.message, 'A suggestion');
   assert.equal(await store.setResolved(item.id, true), true);
   assert.equal((await store.read())[0].resolved, true);
   assert.equal(await store.updateMany([item.id], { starred: true }), true);
   assert.equal(await store.updateMany([item.id], { read: true }), true);
   assert.equal(await store.updateMany([item.id], { status: 'trash' }), true);
-  const persisted = createFeedbackStore({ env, fetcher });
+  const persisted = createFeedbackStore({ env, db: sql });
   let [updated] = await persisted.read();
-  assert.equal(updated.starred, true); assert.equal(updated.read, true); assert.equal(updated.status, 'open');
+  assert.equal(updated.starred, true);
+  assert.equal(updated.read, true);
+  assert.equal(updated.status, 'open');
   assert.equal(await persisted.updateMany([item.id], { status: 'open' }), true);
   [updated] = await persisted.read();
-  assert.equal(updated.starred, true); assert.equal(updated.read, true); assert.equal(updated.status, 'open');
+  assert.equal(updated.starred, true);
+  assert.equal(updated.read, true);
+  assert.equal(updated.status, 'open');
   assert.equal(await persisted.updateMany([item.id, 'missing'], { status: 'archived' }), false);
   assert.equal((await persisted.read())[0].status, 'open');
+  assert.equal(await persisted.setStatus('missing', 'trash'), false);
+  await assert.rejects(persisted.setStatus(item.id, 'invalid'), /Invalid feedback status/);
+  assert.equal(await persisted.setResolved('missing', true), false);
   assert.equal(await persisted.deleteMany([item.id]), true);
-  assert.equal(entries.size, 0); assert.equal(statuses.size, 0);
+  assert.equal(entries.size, 0);
   assert.deepEqual(await persisted.read(), []);
 });
 
@@ -138,36 +158,4 @@ test('permanent local deletion removes message metadata without resetting the da
   assert.equal(await store.deleteMany([item.id]), true);
   assert.equal((await store.read()).some(entry => entry.id === item.id), false);
   assert.equal((await store.status(request)).remaining, 0);
-});
-
-test('legacy deletion preserves stable IDs and metadata for surviving messages', async () => {
-  const raw = JSON.stringify({ category: 'Feature request', message: 'Legacy request', createdAt: '2026-01-01T00:00:00.000Z' });
-  const entries = new Map(), statuses = new Map();
-  let legacy = [raw, raw];
-  const fetcher = async (_url, options) => {
-    const [command, ...args] = JSON.parse(options.body);
-    let result;
-    if (command === 'LRANGE') result = legacy;
-    else if (command === 'HGETALL') result = [...(args[0].endsWith(':status') ? statuses : entries)].flat();
-    else if (command === 'HSET') { for (let index = 1; index < args.length; index += 2) statuses.set(args[index], args[index + 1]); result = 1; }
-    else if (command === 'EVAL') {
-      assert.match(args[0], /existing\[i\] ~= item.raw/);
-      assert.match(args[0], /HDEL/);
-      const payload = JSON.parse(args[5]);
-      assert.equal(payload.legacy.length, 2);
-      assert.deepEqual(payload.legacy.map(item => item.raw), legacy);
-      for (const item of payload.legacy) if (!item.remove) entries.set(item.id, item.stored);
-      legacy = [];
-      for (const id of payload.ids) { entries.delete(id); for (const field of [id, `star:${id}`, `read:${id}`]) statuses.delete(field); }
-      result = 1;
-    } else throw Error(`Unexpected command ${command}`);
-    return { ok: true, json: async () => ({ result }) };
-  };
-  const store = createFeedbackStore({ env: { UPSTASH_REDIS_REST_URL: 'https://redis.example.com', UPSTASH_REDIS_REST_TOKEN: 'token', IMPORT_LIMIT_SECRET: 'secret' }, fetcher });
-  const [first, second] = await store.read();
-  await store.updateMany([first.id, second.id], { starred: true });
-  assert.equal(await store.deleteMany([first.id]), true);
-  const surviving = await store.read();
-  assert.equal(surviving.length, 1); assert.equal(surviving[0].id, second.id); assert.equal(surviving[0].starred, true);
-  assert.equal(statuses.has(`star:${first.id}`), false); assert.equal(legacy.length, 0);
 });

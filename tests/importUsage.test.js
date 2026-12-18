@@ -4,6 +4,10 @@ import { createImportUsage } from '../server/importUsage.js';
 
 const request = { socket: { remoteAddress: '203.0.113.1' } };
 
+function createMockDb(handler) {
+  return async (strings, ...values) => handler(strings.join('?').replace(/\s+/g, ' ').trim(), values);
+}
+
 test('15 imports per IP by default, concurrent requests cannot exceed the limit, GET does not consume', async () => {
   const usage = createImportUsage({ env: {} });
   assert.equal((await usage(request)).used, 0);
@@ -42,17 +46,16 @@ test('release refunds a reserved attempt and never drops below zero', async () =
   assert.equal((await usage(request)).used, 0);
 });
 
-test('Redis release runs a guarded decrement without exposing the raw IP', async () => {
-  let command;
+test('Supabase release runs a guarded decrement without exposing the raw IP', async () => {
+  let seen;
   const usage = createImportUsage({
-    env: { VERCEL: '1', UPSTASH_REDIS_REST_URL: 'https://example.upstash.io', UPSTASH_REDIS_REST_TOKEN: 'secret', IMPORT_LIMIT_SECRET: 'hash-secret' },
-    fetcher: async (url, options) => { command = JSON.parse(options.body); return { ok: true, json: async () => ({ result: 4 }) }; },
+    env: { VERCEL: '1', SUPABASE_DB_URL: 'postgres://example', IMPORT_LIMIT_SECRET: 'hash-secret' },
+    db: createMockDb((query, values) => { seen = { query, values }; return [{ count: 4 }]; }),
   });
   const result = await usage.release({ headers: { 'x-vercel-forwarded-for': '203.0.113.1' } });
   assert.equal(result.used, 4);
-  assert.equal(command[0], 'EVAL');
-  assert.match(command[1], /if count > 0 then count = redis\.call\('DECR'/);
-  assert.ok(!JSON.stringify(command).includes('203.0.113.1'));
+  assert.match(seen.query, /greatest\(0, count - 1\)/i);
+  assert.ok(!JSON.stringify(seen).includes('203.0.113.1'));
 });
 
 test('production fails closed without storage or trusted IP', async () => {
@@ -60,24 +63,26 @@ test('production fails closed without storage or trusted IP', async () => {
   await assert.rejects(createImportUsage({ env: { VERCEL: '1' } })(request), /identity unavailable/);
 });
 
-test('Redis reserves atomically with daily expiry and stores a hash rather than raw IP', async () => {
-  let command;
+test('Supabase reserves atomically with daily expiry and stores a hash rather than raw IP', async () => {
+  let seen;
   const usage = createImportUsage({
-    env: { VERCEL: '1', UPSTASH_REDIS_REST_URL: 'https://example.upstash.io', UPSTASH_REDIS_REST_TOKEN: 'secret', IMPORT_LIMIT_SECRET: 'hash-secret' },
-    fetcher: async (url, options) => { command = JSON.parse(options.body); return { ok: true, json: async () => ({ result: [10, 0] }) }; },
+    env: { VERCEL: '1', SUPABASE_DB_URL: 'postgres://example', IMPORT_LIMIT_SECRET: 'hash-secret' },
+    db: createMockDb((query, values) => { seen = { query, values }; return []; }),
   });
   const result = await usage({ headers: { 'x-vercel-forwarded-for': '203.0.113.1' } }, true);
   assert.equal(result.allowed, false);
-  assert.equal(command[0], 'EVAL');
-  assert.ok(command[1].includes('EXPIREAT'));
-  assert.match(command[1], /if count == 1 then redis.call\('EXPIREAT'/);
-  assert.ok(!JSON.stringify(command).includes('203.0.113.1'));
-  assert.equal(command[4], String(result.resetsAt / 1000));
+  assert.match(seen.query, /where schedsnap_app\.rate_limits\.count </i);
+  assert.ok(!JSON.stringify(seen).includes('203.0.113.1'));
+  assert.equal(seen.values[2].getTime(), result.resetsAt);
 });
 
-test('Redis errors and malformed replies block usage', async () => {
-  for (const payload of [{ error: 'failure' }, { result: [16, 1] }, { result: [1, 7] }]) {
-    const usage = createImportUsage({ env: { UPSTASH_REDIS_REST_URL: 'https://example.upstash.io', UPSTASH_REDIS_REST_TOKEN: 'secret', IMPORT_LIMIT_SECRET: 'secret' }, fetcher: async () => ({ ok: true, json: async () => payload }) });
+test('Supabase errors and malformed replies block usage', async () => {
+  for (const handler of [
+    async () => { throw new Error('failure'); },
+    async () => [{ count: 16 }],
+    async () => null,
+  ]) {
+    const usage = createImportUsage({ env: { SUPABASE_DB_URL: 'postgres://example', IMPORT_LIMIT_SECRET: 'secret' }, db: createMockDb(handler) });
     await assert.rejects(usage(request, true));
   }
 });
