@@ -239,9 +239,8 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
         <section className="creator-submissions" aria-label="Artwork list" aria-busy={loading}>
             <div className="creator-toolbar">
               <WallpaperSearchField value={query} onChange={setQuery} label="Search designs" placeholder="Search designs" iconLeft showPopular={false} />
-              <button className="button-primary creator-toolbar-upload" type="button" aria-haspopup="dialog" disabled={saving} onClick={() => setChoosingDevice(true)}><ImagePlus size={18} aria-hidden="true" />Upload design</button>
             </div>
-            <div className="creator-filters" role="group" aria-label="Filter by status">
+            <div className="creator-filters" role="group" aria-label="Sort and filter designs">
               <SortPicker value={sort} onChange={setSort} />
               <DevicePicker value={previewLayout} onChange={setPreviewLayout} label="Preview schedule layout" options={scheduleLayoutOptions(device).map(option => [option.value, option.label, layoutIcons[option.value]])} />
               <DevicePicker value={filter} onChange={setFilter} label="Status" options={filters} />
