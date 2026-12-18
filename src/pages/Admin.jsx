@@ -2,15 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../wallpaper-fonts.css';
 import { generativePatterns } from '../assets/generativePatterns.js';
 import { Link, useSearchParams } from 'react-router';
-import { Plus, LogOut, ArrowLeft, X, Menu, CheckCircle2, Pencil, Eye, EyeOff, Trash2, RotateCcw, MoreVertical, UserRound, LayoutDashboard, PanelsTopLeft, ExternalLink, ChevronLeft, ChevronRight, ChevronDown, Save, Send, Minus, Maximize2, ListFilter, Inbox, Images } from 'lucide-react';
+import { Plus, LogOut, ArrowLeft, X, Menu, CheckCircle2, Pencil, Eye, EyeOff, Trash2, RotateCcw, MoreVertical, UserRound, LayoutDashboard, PanelsTopLeft, ExternalLink, ChevronLeft, ChevronRight, ChevronDown, Save, Send, Minus, Maximize2, Inbox, Images } from 'lucide-react';
 import { deviceResolutions, tabletLandscapeResolution } from '../assets/wallpaperPresets.js';
 import { sampleSchedule } from '../assets/sampleSchedule.js';
 import { designCollections, galleryCategories, matchesGalleryCategory } from '../config/collections.js';
 import CollectionFilters from '../components/CollectionFilters.jsx';
 import SortPicker from '../components/SortPicker.jsx';
+import SegmentedTabs from '../components/SegmentedTabs.jsx';
 import { sortTemplatesByLikes } from '../utils/sortTemplatesByLikes.js';
-import { scheduleLayoutOptions } from '../utils/canvasHelpers.js';
-import { layoutIcons } from '../components/wallpaperOptionIcons.js';
 import { WallpaperSearchField } from '../components/WallpaperSearch.jsx';
 import { searchWallpaperTemplates } from '../utils/wallpaperSearch.js';
 
@@ -53,8 +52,7 @@ async function request(action, body) {
   return data;
 }
 const blankTemplate = () => ({ id: '', name: '', description: '', collection: 'scenic', status: 'draft', background: '#eef2f6', ink: '#203e36', muted: '#486258', surface: '#ffffff', line: '#a5b9a7', fontFamily: 'DM Sans Variable', containerStyle: 'glass' });
-const statusFilters = [{ id: 'all', name: 'All' }, { id: 'published', name: 'Published' }, { id: 'hidden', name: 'Hidden' }, { id: 'draft', name: 'Draft' }];
-const statusIcons = { all: ListFilter, published: CheckCircle2, hidden: EyeOff, draft: Pencil };
+const statusFilters = [{ id: 'published', name: 'Published' }, { id: 'draft', name: 'Draft' }, { id: 'hidden', name: 'Hidden' }, { id: 'all', name: 'All' }];
 export default function Admin() {
   const [authenticated, setAuthenticated] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -103,7 +101,7 @@ export default function Admin() {
   const [editorDirty, setEditorDirty] = useState(false);
   const [collection, setCollection] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('published');
   const [device, setDevice] = useState('mobile');
   const [reviewDevice, setReviewDevice] = useState('mobile');
   const [reviewCounts, setReviewCounts] = useState(undefined);
@@ -117,7 +115,6 @@ export default function Admin() {
     return () => { active = false; };
   }, [authenticated, section, reviewCountVersion]);
   const [sort, setSort] = useState('likes');
-  const [previewLayout, setPreviewLayout] = useState('stacked');
   const { downloads, error: downloadError, refresh: refreshDownloads } = useDesignDownloads(device);
   const [metrics, setMetrics] = useState({ likes: {}, downloads: {}, byDevice: {}, unassigned: {} });
   const [metricsError, setMetricsError] = useState('');
@@ -185,6 +182,10 @@ export default function Admin() {
   if (!authenticated) return <AdminSignIn password={password} onPasswordChange={setPassword} onSubmit={login} busy={busy} error={error} />;
   const visible = filtered.slice(0, galleryCount);
   const libraryCounts = catalog ? Object.fromEntries(templateDevices.map(option => [option, catalog.templates.filter(template => availableTemplateDevices(template).includes(option)).length])) : error ? null : undefined;
+  const adminStatusCounts = catalog ? Object.fromEntries(statusFilters.map(option => [
+    option.id,
+    catalog.templates.filter(template => matchesTemplateDeviceStatus(template, device, option.id)).length,
+  ])) : undefined;
   const reviewTotal = reviewCounts && templateDevices.reduce((total, option) => total + reviewCounts[option], 0);
   const libraryOpen = section === 'library' && !editor && closedDeviceSection !== 'library';
   const requestsOpen = section === 'creator-review' && closedDeviceSection !== 'creator-review';
@@ -198,16 +199,16 @@ export default function Admin() {
         if (section === 'library' && !editor) setClosedDeviceSection(libraryOpen ? 'library' : null);
         else { openLibrary(); setClosedDeviceSection(null); }
       }}><PanelsTopLeft size={18} aria-hidden="true" /><span className="admin-sidebar-label">Templates</span><DeviceNavCount count={catalog ? catalog.templates.length : libraryCounts} /><ChevronDown className="device-nav-chevron" size={16} aria-hidden="true" /></button>
-      {libraryOpen && <AdminDeviceNavigation label="Templates device" counts={libraryCounts} value={device} onChange={next => { setDevice(next); setPreviewLayout('stacked'); setMobileSidebarOpen(false); }} />}
+      {libraryOpen && <AdminDeviceNavigation label="Templates device" counts={libraryCounts} value={device} onChange={next => { setDevice(next); setMobileSidebarOpen(false); }} />}
       <button className="admin-nav-item device-nav-parent" aria-label="Requests" aria-description={reviewCounts ? `${reviewTotal} pending requests` : undefined} title="Requests" aria-current={section === 'creator-review' ? 'page' : undefined} aria-expanded={requestsOpen} onClick={() => {
         if (section === 'creator-review') { setClosedDeviceSection(requestsOpen ? 'creator-review' : null); return; }
         if (editorDirty && !window.confirm('Discard your unsaved changes?')) return;
         setEditor(null); setEditorDirty(false); setSection('creator-review'); setClosedDeviceSection(null);
       }}><Images size={18} aria-hidden="true" /><span className="admin-sidebar-label">Requests</span><DeviceNavCount count={reviewTotal} /><ChevronDown className="device-nav-chevron" size={16} aria-hidden="true" /></button>
       {requestsOpen && <AdminDeviceNavigation label="Requests device" counts={reviewCounts} value={reviewDevice} onChange={next => { setReviewDevice(next); setMobileSidebarOpen(false); }} />}
-      <button className="admin-nav-item" aria-label="Feedback" title="Feedback" aria-current={section === 'feedback' ? 'page' : undefined} onClick={() => { if (editorDirty && !window.confirm('Discard your unsaved changes?')) return; setEditor(null); setEditorDirty(false); setSection('feedback'); setMobileSidebarOpen(false); }}><Inbox size={18} aria-hidden="true" /><span className="admin-sidebar-label">Feedback</span></button></nav><details className="admin-profile admin-sidebar-account"><summary aria-label="Administrator profile actions"><span className="admin-sidebar-account-icon"><UserRound size={17} aria-hidden="true" /></span><span className="admin-sidebar-label">Administrator</span><ChevronDown className="admin-account-chevron admin-sidebar-label" size={16} aria-hidden="true" /></summary><div className="admin-profile-menu"><Link to="/" target="_blank" rel="noopener noreferrer" onClick={event => { event.currentTarget.closest('details').open = false; }}><ExternalLink size={16} aria-hidden="true" />View website<span className="sr-only"> (opens in a new tab)</span></Link><button disabled={busy} onClick={logout}><LogOut size={16} aria-hidden="true" />Sign out</button></div></details></aside>
+      <button className="admin-nav-item" aria-label="Feedback" title="Feedback" aria-current={section === 'feedback' ? 'page' : undefined} onClick={() => { if (editorDirty && !window.confirm('Discard your unsaved changes?')) return; setEditor(null); setEditorDirty(false); setSection('feedback'); setMobileSidebarOpen(false); }}><Inbox size={18} aria-hidden="true" /><span className="admin-sidebar-label">Feedback</span></button></nav></aside>
     <div className={`admin-content ${section === 'dashboard' ? 'admin-content-dashboard' : ''}`}>
-    <header className="admin-topbar"><button type="button" className="admin-mobile-menu-button" aria-label="Open navigation" aria-expanded={mobileSidebarOpen} aria-controls="admin-sidebar" onClick={() => setMobileSidebarOpen(true)}><Menu size={20} aria-hidden="true" /></button><div className="admin-topbar-copy"><h1>{editor ? (editor.isNew ? 'New design' : editor.template.name) : section === 'dashboard' ? 'Website analytics' : section === 'feedback' ? 'Feedback' : section === 'creator-review' ? 'Creator submissions' : 'Template library'}</h1><p><span className="admin-topbar-description-full">{editor ? 'Set the artwork and appearance, then check your preview.' : section === 'dashboard' ? 'Track how your templates are being used.' : section === 'feedback' ? 'Review suggestions and reported problems.' : section === 'creator-review' ? 'Review pending artwork before publishing it to the library.' : 'Upload artwork, preview every device, and choose what goes live.'}</span><span className="admin-topbar-description-short">{editor ? 'Artwork, appearance, and preview.' : section === 'dashboard' ? 'Template usage overview.' : section === 'feedback' ? 'Review suggestions and problems.' : section === 'creator-review' ? 'Review submitted artwork.' : 'Manage your designs.'}</span></p></div><details className="admin-profile admin-topbar-profile"><summary aria-label="Profile actions"><UserRound size={20} aria-hidden="true" /></summary><div className="admin-profile-menu"><Link to="/" target="_blank" rel="noopener noreferrer" onClick={event => { event.currentTarget.closest('details').open = false; }}><ExternalLink size={16} aria-hidden="true" />View website<span className="sr-only"> (opens in a new tab)</span></Link><button disabled={busy} onClick={logout}><LogOut size={16} aria-hidden="true" />Sign out</button></div></details></header>
+    <header className="admin-topbar"><button type="button" className="admin-mobile-menu-button" aria-label="Open navigation" aria-expanded={mobileSidebarOpen} aria-controls="admin-sidebar" onClick={() => setMobileSidebarOpen(true)}><Menu size={20} aria-hidden="true" /></button><div className="admin-topbar-copy"><h1>{editor ? (editor.isNew ? 'New design' : editor.template.name) : section === 'dashboard' ? 'Website analytics' : section === 'feedback' ? 'Feedback' : section === 'creator-review' ? 'Creator submissions' : 'Template library'}</h1><p><span className="admin-topbar-description-full">{editor ? 'Set the artwork and appearance, then check your preview.' : section === 'dashboard' ? 'Track how your templates are being used.' : section === 'feedback' ? 'Review suggestions and reported problems.' : section === 'creator-review' ? 'Review pending artwork before publishing it to the library.' : 'Upload artwork, preview every device, and choose what goes live.'}</span><span className="admin-topbar-description-short">{editor ? 'Artwork, appearance, and preview.' : section === 'dashboard' ? 'Template usage overview.' : section === 'feedback' ? 'Review suggestions and problems.' : section === 'creator-review' ? 'Review submitted artwork.' : 'Manage your designs.'}</span></p></div><details className="admin-profile admin-topbar-profile"><summary aria-label="Profile actions"><span className="admin-topbar-profile-name">Administrator</span><UserRound size={18} aria-hidden="true" /><ChevronDown size={14} aria-hidden="true" /></summary><div className="admin-profile-menu"><Link to="/" target="_blank" rel="noopener noreferrer" onClick={event => { event.currentTarget.closest('details').open = false; }}><ExternalLink size={16} aria-hidden="true" />View website<span className="sr-only"> (opens in a new tab)</span></Link><button disabled={busy} onClick={logout}><LogOut size={16} aria-hidden="true" />Sign out</button></div></details></header>
     {error && <div className="admin-error" role="alert">{error} {catalog && reloadNeeded && <button className="text-link" disabled={busy} onClick={load}>Reload library</button>}</div>}
     {notice && <div className="admin-toast" role="status" aria-live="polite"><CheckCircle2 size={18} aria-hidden="true" /><span>{notice}</span><button type="button" className="admin-toast-close" aria-label="Dismiss notification" onClick={() => setNotice('')}><X size={16} aria-hidden="true" /></button></div>}
     {section === 'dashboard' ? <AdminDashboard /> : section === 'feedback' ? <FeedbackInbox request={request} /> : section === 'creator-review' ? <CreatorReviewQueue key={reviewDevice} device={reviewDevice} request={request} onPublished={load} onReviewed={() => setReviewCountVersion(version => version + 1)} onSessionExpired={setAuthenticated} /> : editor ? <DesignEditor key={editor.key} initial={editor.template} isNew={editor.isNew} existingIds={catalog.templates.map(t => t.id)} busy={busy} onDirty={setEditorDirty} onBack={() => { setEditor(null); setEditorDirty(false); }} onSave={async template => {
@@ -228,15 +229,31 @@ export default function Admin() {
         setBusy(false);
       }
     }} /> : <>
-      <div className="admin-library-search">
-        <WallpaperSearchField value={searchQuery} onChange={setSearchQuery} placeholder="Search templates" label="Search templates" iconLeft />
-        <button className="button-primary admin-library-cta" disabled={busy || !catalog} onClick={() => setEditor({ key: crypto.randomUUID(), template: blankTemplate(), isNew: true })}><Plus size={18} />New design</button>
+      <div className="admin-cr-bar">
+        <SegmentedTabs
+          className="admin-cr-pill"
+          label="Filter templates by device"
+          value={device}
+          options={templateDevices.map(option => ({ id: option, label: deviceLabels[option], count: libraryCounts?.[option] }))}
+          onChange={setDevice}
+          labelClassName="admin-cr-device-label"
+          countClassName="admin-cr-count"
+        />
+        <div className="admin-cr-actions">
+          <WallpaperSearchField value={searchQuery} onChange={setSearchQuery} placeholder="Search templates" label="Search templates" iconLeft />
+          <SortPicker value={sort} onChange={setSort} />
+          <button className="button-primary admin-library-cta" disabled={busy || !catalog} onClick={() => setEditor({ key: crypto.randomUUID(), template: blankTemplate(), isNew: true })}><Plus size={18} />New design</button>
+        </div>
       </div>
+      <SegmentedTabs
+        className="admin-cr-statuses"
+        label="Filter templates by status"
+        value={statusFilter}
+        options={statusFilters.map(option => ({ id: option.id, label: option.name, count: adminStatusCounts?.[option.id] }))}
+        onChange={setStatusFilter}
+        countClassName="admin-cr-count"
+      />
       <div className="template-filters gallery-filter-row" role="group" aria-label="Filter designs">
-
-        <SortPicker value={sort} onChange={setSort} />
-        <DevicePicker value={previewLayout} onChange={setPreviewLayout} label="Preview schedule layout" options={scheduleLayoutOptions(device).map(option => [option.value, option.label, layoutIcons[option.value]])} />
-        <DevicePicker value={statusFilter} onChange={setStatusFilter} label="Status" options={statusFilters.map(option => [option.id, option.name, statusIcons[option.id]])} />
         <CollectionFilters categories={galleryCategories} templates={catalog?.templates ?? []} value={collection} onChange={setCollection} />
       </div>
       {metricsError && <p className="admin-error" role="alert">{metricsError} <button type="button" className="text-link" onClick={loadMetrics}>Retry stats</button></p>}
@@ -267,7 +284,7 @@ export default function Admin() {
         </div>
       ) : <div className={`admin-design-grid admin-grid-${device}`}>{visible.map(template => {
         return <article key={template.id} className="admin-design">
-          <AdminDesignArtwork template={template} device={device} previewLayout={previewLayout}
+          <AdminDesignArtwork template={template} device={device} previewLayout="stacked"
             status={templateDeviceStatus(template, device)} statusClass={`admin-status-${templateDeviceStatus(template, device)}`}
             actionLabel={`Edit ${template.name}`} disabled={busy}
             onOpen={() => setEditor({ key: template.id, template, isNew: false })} />

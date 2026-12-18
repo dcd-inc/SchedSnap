@@ -3,7 +3,7 @@ import { galleryCategories, matchesGalleryCategory } from '../config/collections
 export const designGalleryCategories = galleryCategories;
 export const matchesDesignGalleryCategory = matchesGalleryCategory;
 
-const categoryPriority = { all: 2, noctis: 1 };
+const categoryPriority = { all: 2, community: 1 };
 
 export function rankGalleryCategories(categories, templates, likes, downloads) {
   const scores = new Map(categories.map(category => [category.id, 0]));

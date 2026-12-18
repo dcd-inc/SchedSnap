@@ -20,6 +20,8 @@ import TemplateGallery from './TemplateGallery.jsx';
 import TemplateWorkspace from './TemplateWorkspace.jsx';
 import WallpaperSearch from '../../components/WallpaperSearch.jsx';
 import WallpaperLoading from '../../components/WallpaperLoading.jsx';
+import DevicePicker from '../../components/DevicePicker.jsx';
+import SortPicker from '../../components/SortPicker.jsx';
 import ImportSuccessDialog from './ImportSuccessDialog.jsx';
 import { useDebouncedSearch } from '../../lib/useWallpaperSearch.js';
 import { clearCustomBackground, customBackgroundId, readCustomBackground, saveCustomBackground } from '../../lib/customBackground.js';
@@ -272,6 +274,7 @@ export default function ScheduleWallpaper() {
       <div id="wallpaper-flow-header-actions" className="wallpaper-flow-header-actions">
         {step === 'preview' && <button type="button" className="button-secondary preview-customize" aria-controls="wallpaper-customization" onClick={() => setCustomizeRequest(value => value + 1)}><SlidersHorizontal size={16} aria-hidden="true" />Customize</button>}
         {step === 'design' && <WallpaperSearch value={searchQuery} onChange={setSearchQuery} />}
+        {step === 'design' && <div className="gallery-quick-filters"><DevicePicker value={device} onChange={changeDevice} label="Filter by device" /><SortPicker value={sort} onChange={changeSort} /></div>}
         {choosingImage && <button type="button" className="button-secondary import-change" aria-label={preparingImage ? 'Preparing image' : 'Change image'} disabled={busy || preparingImage} onClick={() => imagePicker.current?.openPicker()}><ImageUp size={16} aria-hidden="true" />{preparingImage ? 'Preparing…' : <><span className="import-change-desktop">Change image</span><span className="import-change-mobile">Change</span></>}</button>}
       </div>
     </header>

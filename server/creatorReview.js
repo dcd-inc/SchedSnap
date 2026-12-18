@@ -11,7 +11,7 @@ import { templateDevices } from '../shared/templateVisibility.js';
 const reviewSchema = z.strictObject({
   id: z.uuid(),
   revision: z.uuid(),
-  decision: z.enum(['approve', 'needs_changes', 'declined']),
+  decision: z.enum(['approve', 'rejected']),
   note: z.string().trim().max(500).optional(),
 });
 const pageSize = 24;
@@ -59,7 +59,7 @@ export function createCreatorReview({ env, store, fetcher = fetch, db } = {}) {
     async counts(response) {
       try {
         const rows = await database()`select coalesce(to_jsonb(submission)->>'device', 'mobile') as device, count(*)::integer as count
-          from schedsnap_creator.submissions as submission where status in ('in_review', 'publishing') group by 1`;
+          from schedsnap_creator.submissions as submission where status in ('pending', 'publishing') group by 1`;
         const counts = Object.fromEntries(templateDevices.map(device => [device, 0]));
         for (const row of rows) counts[row.device] = row.count;
         return response.status(200).json({ counts });
@@ -79,7 +79,7 @@ export function createCreatorReview({ env, store, fetcher = fetch, db } = {}) {
         // Older databases may not have the optional AI disclosure column yet.
         const rows = await database()`select id, title, artist, status, artwork_id, revision, updated_at,
           (to_jsonb(submission)->>'ai_generated')::boolean as ai_generated, to_jsonb(submission)->>'device' as device
-          from schedsnap_creator.submissions as submission where status in ('in_review', 'publishing')
+          from schedsnap_creator.submissions as submission where status in ('pending', 'publishing')
           and (strpos(lower(title), lower(${query}::text)) > 0 or strpos(lower(artist), lower(${query}::text)) > 0)
           and coalesce(to_jsonb(submission)->>'device', 'mobile') = coalesce(${device}::text, to_jsonb(submission)->>'device', 'mobile')
           order by updated_at, id limit ${pageSize + 1} offset ${(page - 1) * pageSize}`;
@@ -109,7 +109,7 @@ export function createCreatorReview({ env, store, fetcher = fetch, db } = {}) {
         if (decision !== 'approve') {
           const updated = await db`update schedsnap_creator.submissions
             set status = ${decision}, review_note = ${note}, revision = ${randomUUID()}, updated_at = now()
-            where id = ${id} and revision = ${revision} and status = 'in_review' returning id`;
+            where id = ${id} and revision = ${revision} and status = 'pending' returning id`;
           if (!updated.length) throw new ReviewConflict();
           return response.status(200).json({ status: decision });
         }
@@ -118,7 +118,7 @@ export function createCreatorReview({ env, store, fetcher = fetch, db } = {}) {
         // the same approval, while the creator cannot replace the approved artwork.
         const [reservation, catalogRead] = await Promise.allSettled([
           db`update schedsnap_creator.submissions set status = 'publishing'
-            where id = ${id} and revision = ${revision} and status in ('in_review', 'publishing') returning *`,
+            where id = ${id} and revision = ${revision} and status in ('pending', 'publishing') returning *`,
           store.read(true),
         ]);
         if (reservation.status === 'rejected') throw reservation.reason;
@@ -143,10 +143,10 @@ export function createCreatorReview({ env, store, fetcher = fetch, db } = {}) {
           });
         }
         const updated = await db`update schedsnap_creator.submissions
-          set status = 'published', review_note = null, revision = ${randomUUID()}, updated_at = now()
+          set status = 'approved', review_note = null, revision = ${randomUUID()}, updated_at = now()
           where id = ${id} and revision = ${revision} and status = 'publishing' returning id`;
         if (!updated.length) throw new ReviewConflict();
-        return response.status(200).json({ status: 'published' });
+        return response.status(200).json({ status: 'approved' });
       } catch (error) {
         if (error instanceof ReviewConflict) return fail(409, 'This submission changed. Refresh the queue and try again.');
         return fail(503, decision === 'approve' ? 'Publishing could not finish. Refresh the queue and retry approval.' : 'Could not save the review. Please try again.');

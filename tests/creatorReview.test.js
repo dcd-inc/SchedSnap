@@ -14,10 +14,10 @@ test('review search filters pending titles and artists before applying paginatio
   const db = async (parts, ...values) => {
     called = true;
     const query = parts.join('?');
-    assert.match(query, /status in \('in_review', 'publishing'\)/);
+    assert.match(query, /status in \('pending', 'publishing'\)/);
     assert.match(query, /strpos\(lower\(title\).*strpos\(lower\(artist\).*order by.*limit/s);
     assert.deepEqual(values, ['Fern%_&', 'Fern%_&', 'tablet', 25, 24]);
-    return [{ id, title: 'Fern%_&', artist: 'Studio Fern', status: 'in_review', artwork_id: id, revision, device: 'tablet' }];
+    return [{ id, title: 'Fern%_&', artist: 'Studio Fern', status: 'pending', artwork_id: id, revision, device: 'tablet' }];
   };
   const review = createCreatorReview({ env, db });
   const reply = {};
@@ -33,7 +33,7 @@ test('review search filters pending titles and artists before applying paginatio
 });
 
 function fixture({ templates = [], failWrite = false, device } = {}) {
-  let status = 'in_review';
+  let status = 'pending';
   const calls = [];
   const db = async (parts, ...values) => {
     const sql = parts.join('?');
@@ -43,14 +43,14 @@ function fixture({ templates = [], failWrite = false, device } = {}) {
       status = 'publishing';
       return [{ id, title: 'Fern at dusk', artist: 'Studio Fern', artwork_id: id, ai_generated: true, device }];
     }
-    if (sql.includes("set status = 'published'")) {
+    if (sql.includes("set status = 'approved'")) {
       assert.equal(status, 'publishing');
-      status = 'published';
+      status = 'approved';
       return [{ id }];
     }
-    if (sql.includes("status = 'in_review' returning id")) {
-      assert.deepEqual(values.slice(0, 2), ['needs_changes', 'Shift the art lower']);
-      status = 'needs_changes';
+    if (sql.includes("status = 'pending' returning id")) {
+      assert.deepEqual(values.slice(0, 2), ['rejected', 'Shift the art lower']);
+      status = 'rejected';
       return [{ id }];
     }
     throw new Error('Unexpected SQL');
@@ -87,7 +87,7 @@ test('approval publishes a mobile-only catalog design credited to the creator', 
   const review = fixture();
   assert.equal((await review.decide('approve')).status, 200);
   const { status, templates, calls } = review.state();
-  assert.equal(status, 'published');
+  assert.equal(status, 'approved');
   assert.equal(templates[0].id, expectedId);
   assert.equal(templates[0].artistCredit, 'Studio Fern');
   assert.equal(templates[0].mobileOnly, true);
@@ -115,9 +115,9 @@ test('approval retries use the existing catalog record and a failed write stays 
   assert.equal(existing.state().calls.length, 0);
 });
 
-test('requesting changes requires a note and leaves the artwork private', async () => {
+test('rejecting requires a note and leaves the artwork private', async () => {
   const review = fixture();
-  assert.equal((await review.decide('needs_changes')).status, 400);
-  assert.equal((await review.decide('needs_changes', 'Shift the art lower')).status, 200);
-  assert.deepEqual(review.state(), { status: 'needs_changes', templates: [], calls: [] });
+  assert.equal((await review.decide('rejected')).status, 400);
+  assert.equal((await review.decide('rejected', 'Shift the art lower')).status, 200);
+  assert.deepEqual(review.state(), { status: 'rejected', templates: [], calls: [] });
 });

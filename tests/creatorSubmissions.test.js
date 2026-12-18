@@ -87,11 +87,14 @@ test('submission writes require a creator profile and reject injected artist or 
   assert.equal((await api.request({ ...body, status: 'published' })).status, 400);
 });
 
-test('edits and deletes are owner scoped and reject stale or published records', async () => {
-  const body = { action: 'delete', id: item, revision };
+test('edits and deletes are owner scoped and reject stale records, approved edits, or deleted items while allowing approved deletes', async () => {
+  const deleteBody = { action: 'delete', id: item, revision };
+  const editBody = { action: 'update', id: item, revision, title: 'Updated', aiGenerated: false, rights: true };
   const missing = fixture();
-  assert.equal((await missing.request(body)).status, 404);
+  assert.equal((await missing.request(deleteBody)).status, 404);
   assert.deepEqual(missing.queries.find(({ query }) => query.includes('for update')).values, [item, owner]);
-  assert.equal((await fixture({ row: { revision: item, status: 'in_review' } }).request(body)).status, 409);
-  assert.equal((await fixture({ row: { revision, status: 'published' } }).request(body)).status, 409);
+  assert.equal((await fixture({ row: { revision: item, status: 'pending' } }).request(deleteBody)).status, 409);
+  assert.equal((await fixture({ row: { revision, status: 'approved' } }).request(editBody)).status, 409);
+  assert.equal((await fixture({ row: { revision, status: 'approved' } }).request(deleteBody)).status, 200);
+  assert.equal((await fixture({ row: { revision, status: 'deleted' } }).request(deleteBody)).status, 409);
 });

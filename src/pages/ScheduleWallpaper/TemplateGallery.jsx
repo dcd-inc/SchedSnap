@@ -2,7 +2,7 @@ import useMobileSheetDismiss from '../../lib/useMobileSheetDismiss.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { SUBMIT_DESIGN_PATH } from '../../../shared/seo.js';
-import { ArrowRight, ChevronDown, Heart, Plus, X } from 'lucide-react';
+import { ArrowRight, Heart, Plus, X } from 'lucide-react';
 import { deviceResolutions, galleryScheduleFor } from '../../assets/wallpaperPresets.js';
 import useInfiniteGallery from '../../lib/useInfiniteGallery.js';
 import { useCatalogStatus } from '../../lib/catalogContext.js';
@@ -13,9 +13,6 @@ import { designGalleryCategories as galleryCategories, matchesDesignGalleryCateg
 import { templateProperties, trackEvent } from '../../lib/analytics.js';
 import useDesignDownloads from '../../lib/useDesignDownloads.js';
 import CollectionFilters from '../../components/CollectionFilters.jsx';
-import DevicePicker from '../../components/DevicePicker.jsx';
-import { layoutIcons, stylePickerOptions } from '../../components/wallpaperOptionIcons.js';
-import SortPicker from '../../components/SortPicker.jsx';
 import ClickSpark from '../../components/ClickSpark.jsx';
 import GalleryCardSkeleton from '../../components/GalleryCardSkeleton.jsx';
 import { isNewTemplate } from '../../utils/templateFreshness.js';
@@ -27,24 +24,25 @@ import { searchWallpaperTemplates } from '../../utils/wallpaperSearch.js';
 
 const previewSchedule = galleryScheduleFor;
 
-export default function TemplateGallery({ onUpload, selectedId, settings = {}, schedule: enteredSchedule, scheduleTitle = 'Class Schedule', onSelect, category: selectedCategory = 'all', onCategoryChange, device = 'mobile', onDeviceChange, sort = 'likes', onSortChange, previewLayout = 'stacked', onLayoutChange, previewStyle = 'glass', onStyleChange, searchQuery = '', onClearSearch }) {
+export default function TemplateGallery({ onUpload, selectedId, settings = {}, schedule: enteredSchedule, scheduleTitle = 'Class Schedule', onSelect, category: selectedCategory = 'all', onCategoryChange, device = 'mobile', onDeviceChange, sort = 'likes', previewLayout = 'stacked', onLayoutChange, previewStyle = 'glass', searchQuery = '', onClearSearch }) {
   const schedule = enteredSchedule;
   const { templates: wallpaperTemplates, loading: catalogLoading, error } = useCatalogStatus();
   const thumbnailWidth = device === 'laptop' ? 480 : device === 'tablet' ? 384 : 270;
   const designResolution = () => deviceResolutions[device];
   const category = ['chikawa', 'little-friends'].includes(selectedCategory) ? 'chiikawa' : galleryCategories.some((item) => item.id === selectedCategory) ? selectedCategory : 'all';
   const [preview, setPreview] = useState(null);
-  const [previewWithSchedule, setPreviewWithSchedule] = useState(true);
+  const previewWithSchedule = true;
   const { likes, rankingLikes, loading: likesLoading, pending, error: likeError, refresh: refreshLikes, toggle: toggleLike } = useDesignLikes();
   const { downloads, loading: downloadsLoading, error: downloadError, refresh: refreshDownloads } = useDesignDownloads(device);
   const loading = catalogLoading || (sort === 'likes' && likesLoading) || (sort === 'downloads' && downloadsLoading);
   const isSearching = Boolean(searchQuery && searchQuery.trim());
   const activeCategory = isSearching ? 'all' : category;
+  const categoriesLoading = catalogLoading || likesLoading || downloadsLoading;
   const rankedCategories = useMemo(() => {
-    if (catalogLoading || likesLoading || downloadsLoading) return galleryCategories;
+    if (categoriesLoading) return galleryCategories;
     const eligible = wallpaperTemplates.filter(item => supportsTemplateDevice(item, device));
     return rankGalleryCategories(galleryCategories, eligible, rankingLikes, downloads);
-  }, [catalogLoading, likesLoading, downloadsLoading, wallpaperTemplates, device, rankingLikes, downloads]);
+  }, [categoriesLoading, wallpaperTemplates, device, rankingLikes, downloads]);
 
   const visibleTemplates = useMemo(() => {
     const matching = isSearching
@@ -59,26 +57,29 @@ export default function TemplateGallery({ onUpload, selectedId, settings = {}, s
   const activeCategoryName = galleryCategories.find((collection) => collection.id === activeCategory)?.name || 'Design';
   return <div>
     <div role="group" aria-label="Filter designs" className="template-filters gallery-filter-row">
-      <div className="gallery-quick-filters">
-      <DevicePicker value={device} onChange={onDeviceChange} label="Filter by device" />
-      <SortPicker value={sort} onChange={onSortChange} />
-      <DevicePicker value={previewLayout} onChange={onLayoutChange} label="Preview schedule layout" options={scheduleLayoutOptions(device).map(option => [option.value, option.label, layoutIcons[option.value]])} />
-      <DevicePicker value={previewStyle} onChange={onStyleChange} label="Preview style" options={stylePickerOptions} />
-      </div>
-      <CollectionFilters categories={rankedCategories} templates={wallpaperTemplates} device={device} value={activeCategory} controls="template-gallery" onChange={id => {
-        if (isSearching && onClearSearch) {
-          onClearSearch();
-        }
-        if (category !== id) {
-          onCategoryChange(id);
-          trackEvent('collection_filtered', { collection: id });
-        }
-      }} />
+      {categoriesLoading ? (
+        <div className="collection-filters gallery-filter-skeleton" aria-hidden="true">
+          <div className="collection-filter-strip">
+            {galleryCategories.map(item => (
+              <span key={item.id} className={`collection-chip wallpaper-skeleton${item.id === 'all' ? ' collection-chip-all' : ''}`}>
+                <span className="collection-chip-art" />
+                <span className="collection-chip-name">{item.chipLabel ?? item.name}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <CollectionFilters categories={rankedCategories} templates={wallpaperTemplates} device={device} value={activeCategory} controls="template-gallery" onChange={id => {
+          if (isSearching && onClearSearch) {
+            onClearSearch();
+          }
+          if (category !== id) {
+            onCategoryChange(id);
+            trackEvent('collection_filtered', { collection: id });
+          }
+        }} />
+      )}
     </div>
-    <label className="appearance-switch">
-      <input type="checkbox" checked={previewWithSchedule} onChange={event => setPreviewWithSchedule(event.target.checked)} aria-controls="template-gallery" />
-      Show schedule on thumbnails
-    </label>
     {activeCategory === 'community' && <section className="gallery-contribute" aria-labelledby="gallery-contribute-title">
       <div>
         <h2 id="gallery-contribute-title">Get your design featured</h2>
@@ -161,13 +162,11 @@ export default function TemplateGallery({ onUpload, selectedId, settings = {}, s
   </div>;
 }
 
-export function DesignPreview({ template, schedule, resolution, onClose, onSelect, onLayoutChange, selectLabel = 'Use this design' }) {
+export function DesignPreview({ template, schedule, resolution, onClose, onSelect, onLayoutChange }) {
   const dialog = useRef(null);
   const [enlarged, setEnlarged] = useState(false);
+  const [layoutChosen, setLayoutChosen] = useState(false);
   useMobileSheetDismiss(dialog, onClose);
-  const layoutPicker = useRef(null);
-  const selectedLayout = scheduleLayoutOptions(resolution.id).find(option => option.value === template.scheduleLayout) || scheduleLayoutOptions(resolution.id)[0];
-  const SelectedLayoutIcon = layoutIcons[selectedLayout.value];
   useEffect(() => {
     const node = dialog.current;
     const trigger = document.activeElement;
@@ -178,36 +177,39 @@ export function DesignPreview({ template, schedule, resolution, onClose, onSelec
     node.focus();
     return () => { node.close(); document.body.style.overflow = overflow; if (trigger?.isConnected) trigger.focus(); };
   }, []);
-  useEffect(() => {
-    const dismiss = event => {
-      if (!layoutPicker.current?.contains(event.target)) layoutPicker.current?.removeAttribute('open');
-    };
-    const escape = event => {
-      if (event.key === 'Escape' && layoutPicker.current?.open) {
-        event.preventDefault();
-        event.stopPropagation();
-        layoutPicker.current.open = false;
-        layoutPicker.current.querySelector('summary')?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', dismiss, true);
-    document.addEventListener('keydown', escape, true);
-    return () => {
-      document.removeEventListener('pointerdown', dismiss, true);
-      document.removeEventListener('keydown', escape, true);
-    };
-  }, []);
   return <dialog ref={dialog} className="design-preview-dialog" data-custom-background={template.customBackground || undefined} data-device={resolution.id} data-orientation={resolution.width > resolution.height ? 'landscape' : 'portrait'} style={{ '--design-preview-ratio': resolution.width / resolution.height }} aria-labelledby="design-preview-title" onCancel={onClose} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <header><div className="min-w-0"><h2 id="design-preview-title">{template.name}</h2>{template.collection !== 'noctis' && template.artistCredit && <p className="template-downloads break-words">By {template.artistCredit}</p>}{template.collection === 'community' && template.aiGenerated === true && <span className="template-ai-label">AI-generated</span>}</div><button type="button" className="template-modal-control" aria-label="Close design preview" onClick={onClose}><X size={20} aria-hidden="true" /></button></header>
-    <div className="design-preview-body"><button type="button" className="design-preview-enlarge" aria-label={`Enlarge ${template.name} preview`} aria-haspopup="dialog" onClick={() => setEnlarged(true)}><WallpaperCanvas schedule={schedule?.classes.length ? schedule : previewSchedule(template)} template={template} resolution={resolution} className="block h-auto w-full" label={`${template.name} with ${schedule?.classes.length ? 'your' : 'sample'} classes`} /></button></div>
+    <div className="design-preview-body">
+      <button type="button" className="design-preview-enlarge" aria-label={`Enlarge ${template.name} preview`} aria-haspopup="dialog" onClick={() => setEnlarged(true)}><WallpaperCanvas schedule={schedule?.classes.length ? schedule : previewSchedule(template)} template={template} resolution={resolution} className="block h-auto w-full" label={`${template.name} with ${schedule?.classes.length ? 'your' : 'sample'} classes`} /></button>
+      {!schedule?.classes.length && <p className="design-preview-sample-note">Previewing with sample schedule</p>}
+    </div>
     <footer>
-      <details ref={layoutPicker} className="device-picker preview-layout-picker">
-        <summary className="button-secondary" aria-label={`Schedule layout: ${selectedLayout.label}`}><SelectedLayoutIcon aria-hidden="true" /><span>{selectedLayout.label}</span><ChevronDown aria-hidden="true" /></summary>
-        <div className="device-picker-menu" role="group" aria-label="Schedule layout">
-          {scheduleLayoutOptions(resolution.id).map(option => { const Icon = layoutIcons[option.value]; return <button key={option.value} type="button" aria-pressed={template.scheduleLayout === option.value} onClick={event => { onLayoutChange(option.value); event.currentTarget.closest('details').open = false; }}><Icon aria-hidden="true" /><span>{option.label}</span></button>; })}
+      <fieldset className="schedule-layout-fieldset preview-layout-fieldset">
+        <legend className="preview-layout-heading">
+          <strong>Schedule layout</strong>
+          <span>Pick how your classes appear. You can change this anytime.</span>
+        </legend>
+        <div className="schedule-layout-options">
+          {scheduleLayoutOptions(resolution.id).map(({ value, label, description }) => (
+            <label key={value} className="schedule-layout-option">
+              <input
+                type="radio"
+                name="preview-schedule-layout"
+                value={value}
+                checked={layoutChosen && template.scheduleLayout === value}
+                onChange={() => { onLayoutChange(value); setLayoutChosen(true); }}
+              />
+              <span className={`layout-miniature layout-miniature-${value}`} aria-hidden="true">
+                {Array.from({ length: 5 }, (_, index) => <span key={index} />)}
+              </span>
+              <span className="layout-option-copy"><strong>{label}</strong><span>{description}</span></span>
+            </label>
+          ))}
         </div>
-      </details>
-      <button type="button" className="button-primary" onClick={onSelect}>{selectLabel}<ArrowRight size={16} aria-hidden="true" /></button>
+      </fieldset>
+      <button type="button" className="button-primary" disabled={!layoutChosen} onClick={onSelect}>
+        {layoutChosen ? <>Continue<ArrowRight size={16} aria-hidden="true" /></> : 'Choose a layout'}
+      </button>
     </footer>
     {enlarged && <WallpaperViewer title={template.name} resolution={resolution} onClose={() => setEnlarged(false)}><WallpaperCanvas schedule={schedule?.classes.length ? schedule : previewSchedule(template)} template={template} resolution={resolution} className="block h-auto w-full" /></WallpaperViewer>}
   </dialog>;

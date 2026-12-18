@@ -179,7 +179,8 @@ export function createCreatorSubmissionsHandler({ env = process.env, fetcher = f
         if (!row) throw new RequestError(404, 'This submission could not be found.');
         if (row.revision !== change.revision) throw new RequestError(409, 'This design changed. Open My submissions and try again.');
         if (row.status === 'publishing') throw new RequestError(409, 'This design is being published. Check My submissions again shortly.');
-        if (row.status === 'published') throw new RequestError(409, 'This design has been published. Contact SchedSnap to request changes.');
+        if (row.status === 'deleted') throw new RequestError(409, 'This design has already been deleted.');
+        if (row.status === 'approved' && change.action !== 'delete') throw new RequestError(409, 'This design has been approved. Contact SchedSnap to request changes.');
         return row;
       }
 
@@ -190,7 +191,7 @@ export function createCreatorSubmissionsHandler({ env = process.env, fetcher = f
           const row = await findEditable(tx);
           if (change.action === 'create' && row) return { existing: row };
           if (change.action === 'create') {
-            const [{ count }] = await tx`select count(*) from schedsnap_creator.submissions where owner_id = ${owner}`;
+            const [{ count }] = await tx`select count(*) from schedsnap_creator.submissions where owner_id = ${owner} and status <> 'deleted'`;
             if (Number(count) >= limit) throw new RequestError(409, 'You can have up to 20 submissions. Delete one before submitting another.');
           }
           const [{ count }] = await tx`select count(*) from schedsnap_creator.artwork
@@ -208,7 +209,7 @@ export function createCreatorSubmissionsHandler({ env = process.env, fetcher = f
         const row = await findEditable(tx);
         if (change.action === 'create' && row) return row;
         if (change.action === 'create') {
-          const [{ count }] = await tx`select count(*) from schedsnap_creator.submissions where owner_id = ${owner}`;
+          const [{ count }] = await tx`select count(*) from schedsnap_creator.submissions where owner_id = ${owner} and status <> 'deleted'`;
           if (Number(count) >= limit) throw new RequestError(409, 'You can have up to 20 submissions. Delete one before submitting another.');
         }
         if (artworkId) {
@@ -220,13 +221,13 @@ export function createCreatorSubmissionsHandler({ env = process.env, fetcher = f
           await tx`update schedsnap_creator.artwork set delete_after = now() where id = ${row.artwork_id}`;
         }
         if (change.action === 'delete') {
-          await tx`delete from schedsnap_creator.submissions where id = ${row.id} and owner_id = ${owner}`;
+          await tx`update schedsnap_creator.submissions set status = 'deleted', revision = ${randomUUID()}, updated_at = now() where id = ${row.id} and owner_id = ${owner}`;
           return null;
         }
         const revision = randomUUID();
         const [saved] = row
           ? await tx`update schedsnap_creator.submissions set title = ${change.title}, artist = ${creatorName},
-              artwork_id = ${artworkId ?? row.artwork_id}, ai_generated = ${change.aiGenerated}, status = 'in_review', review_note = null,
+              artwork_id = ${artworkId ?? row.artwork_id}, ai_generated = ${change.aiGenerated}, status = 'pending', review_note = null,
               revision = ${revision}, updated_at = now(), rights_accepted_at = now()
               where id = ${row.id} and owner_id = ${owner} returning *`
           : await tx`insert into schedsnap_creator.submissions (id, owner_id, artwork_id, title, artist, revision, ai_generated, device)

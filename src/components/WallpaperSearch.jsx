@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react';
+import { ArrowUpLeft, Search, TrendingUp, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { useSearchPlaceholder } from '../lib/useWallpaperSearch.js';
 
@@ -32,8 +32,8 @@ export function WallpaperSearchField({ value, onChange, placeholder, label = 'Se
     </button>}
     <Search className="wallpaper-search-icon" size={16} aria-hidden="true" />
     {showSuggestions && <div id={suggestionsId} className="wallpaper-search-suggestions" role="group" aria-label="Suggested searches">
-      <p>Popular designs</p>
-      <div>{suggestions.map(term => <button key={term} type="button" onClick={() => { onChange(term); input.current?.focus(); setOpen(false); }}><Search size={14} aria-hidden="true" />{term}</button>)}</div>
+      <p><TrendingUp size={13} aria-hidden="true" />Trending searches</p>
+      <div className="wallpaper-search-list">{suggestions.map(term => <button key={term} type="button" onClick={() => { onChange(term); input.current?.focus(); setOpen(false); }}><TrendingUp size={15} className="wallpaper-search-row-icon" aria-hidden="true" /><span>{term}</span><ArrowUpLeft size={14} className="wallpaper-search-row-arrow" aria-hidden="true" /></button>)}</div>
     </div>}
   </div>;
 }

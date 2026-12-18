@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router';
-import { ChevronDown, Images, LogOut } from 'lucide-react';
+import { ChevronDown, Images, LogIn, LogOut } from 'lucide-react';
 import BrandMark from './BrandMark.jsx';
 import MakerBanner from './MakerBanner.jsx';
 import SocialLinks from './SocialLinks.jsx';
@@ -149,7 +149,7 @@ export default function Navbar() {
         {(isHome || showHomeLink) && <nav className="landing-nav" aria-label="Main navigation">
           {isHome ? sectionLinks : <Link to="/">Home</Link>}
         </nav>}
-        {creatorAccount && <div className="site-account">
+        {creatorAccount ? <div className="site-account">
           <details ref={profile} className="site-profile" onBlur={event => {
             if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
           }} onKeyDown={event => {
@@ -167,7 +167,7 @@ export default function Navbar() {
               {signOutError && <p role="alert">{signOutError}</p>}
             </div>
           </details>
-        </div>}
+        </div> : <Link to={SUBMIT_DESIGN_PATH} className="site-login-link" onClick={() => setMenuOpen(false)}><LogIn size={15} aria-hidden="true" />Sign in</Link>}
         <div className="mobile-navigation" ref={menuRef} onBlur={event => {
           if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
         }}>

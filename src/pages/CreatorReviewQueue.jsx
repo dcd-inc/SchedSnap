@@ -76,10 +76,10 @@ export default function CreatorReviewQueue({ device, request, onPublished, onRev
         id: row.id, revision: row.revision, decision,
         ...(decision !== 'approve' && { note }),
       });
-      if (result.status === 'published') {
-        setNotice('Design published and added to the Template library.');
+      if (result.status === 'approved') {
+        setNotice('Design approved and added to the Template library.');
         void onPublished();
-      } else setNotice(result.status === 'needs_changes' ? 'Changes requested.' : 'Submission declined.');
+      } else setNotice('Submission rejected.');
       onReviewed();
       setSelected(null);
       setConfirming(null);
@@ -121,11 +121,11 @@ export default function CreatorReviewQueue({ device, request, onPublished, onRev
       </div> : result &&
       <div className={`admin-design-grid admin-grid-${device}`}>
         {result.submissions.map(row => {
-          const status = row.status === 'publishing' ? 'Publishing' : 'In review';
+          const status = row.status === 'publishing' ? 'Publishing' : 'Pending';
           return <article key={row.id} className="admin-design">
             <AdminDesignArtwork template={{ ...communityWallpaperStyle, id: row.id, name: row.title, image: row.preview }}
               device={row.device ?? 'mobile'} previewLayout="stacked" status={status}
-              statusClass={row.status === 'in_review' ? 'admin-status-draft' : ''}
+              statusClass={row.status === 'pending' ? 'admin-status-draft' : ''}
               actionLabel={`Review ${row.title}, ${status}`} id={`review-${row.id}`} onOpen={() => openReview(row)} />
             <div className="admin-design-footer">
               <div className="admin-design-info">
@@ -175,10 +175,7 @@ function ReviewDialog({ row, busy, error, note, setNote, onClose, onSubmit }) {
         {error && <p className="admin-error" role="alert">{error}</p>}
         <footer className="admin-review-actions">
           <button type="button" className="button-secondary" disabled={busy} onClick={onClose}>Cancel</button>
-          {!publishing && <>
-            <button type="button" className="button-secondary admin-delete" disabled={busy || !note.trim()} onClick={() => onSubmit('declined')}>Decline</button>
-            <button type="button" className="button-secondary" disabled={busy || !note.trim()} onClick={() => onSubmit('needs_changes')}>Request changes</button>
-          </>}
+          {!publishing && <button type="button" className="button-secondary admin-delete" disabled={busy || !note.trim()} onClick={() => onSubmit('rejected')}>Reject</button>}
           <button type="submit" className="button-primary" disabled={busy}>{busy ? 'Saving…' : publishing ? 'Retry publishing' : 'Approve and publish'}</button>
         </footer>
       </form>

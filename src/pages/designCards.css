@@ -1,4 +1,4 @@
-.admin-design-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 16px; }
+.admin-design-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 16px; }
 .admin-design { min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-paper); }
 .admin-design-preview { display: block; width: 100%; overflow: hidden; background: var(--color-soft); aspect-ratio: 1080 / 2400; }
 button.admin-design-preview { cursor: pointer; }
@@ -26,9 +26,8 @@ button.admin-design-preview { cursor: pointer; }
 .device-nav-count { display: inline-grid; place-items: center; flex: none; min-width: 20px; height: 20px; padding-inline: 4px; margin-inline-start: auto; border-radius: 999px; background: var(--color-line); color: var(--color-ink); font-size: .6875rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .device-nav-count + .device-nav-chevron { margin-inline-start: 0; }
 .device-nav-parent[aria-expanded] { gap: 6px; padding-inline: 8px; }
-@media (max-width: 1100px) { .admin-design-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 800px) { .admin-design-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 520px) {
+@media (max-width: 960px) { .admin-design-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
   .admin-design-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
   .admin-design-footer:has(.admin-design-stats) h2 { grid-column: 1 / -1; }
   .admin-design-stats { grid-area: 3 / 1 / 4 / -1; justify-self: start; }

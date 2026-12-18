@@ -3,21 +3,16 @@ import { Link, useSearchParams } from 'react-router';
 import { googleAvatarUrl, supabase } from '../../lib/creatorAuth.js';
 import useDesignDownloads from '../../lib/useDesignDownloads.js';
 import useDesignLikes from '../../lib/useDesignLikes.js';
-import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Eye, House, ImagePlus, Images, ListFilter, LoaderCircle, LogOut, MoreVertical, Pencil, Plus, Trash2, TriangleAlert, UserRound, X, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ChevronDown, Clock, Eye, House, ImagePlus, Images, LoaderCircle, LogOut, MoreVertical, Pencil, Plus, Trash2, TriangleAlert, UserRound, X } from 'lucide-react';
 import BrandMark from '../../components/BrandMark.jsx';
-import DesignCardDevices from '../DesignCardDevices.jsx';
-import DeviceNavCount from '../DeviceNavCount.jsx';
 import DesignCardStats from '../DesignCardStats.jsx';
-import DevicePicker from '../../components/DevicePicker.jsx';
 import SortPicker from '../../components/SortPicker.jsx';
-import { layoutIcons } from '../../components/wallpaperOptionIcons.js';
-import { scheduleLayoutOptions } from '../../utils/canvasHelpers.js';
+import SegmentedTabs from '../../components/SegmentedTabs.jsx';
 import { sortTemplatesByLikes } from '../../utils/sortTemplatesByLikes.js';
 import { deviceLabels, templateDevices } from '../../../shared/templateVisibility.js';
 import { BackgroundDeviceDialog } from '../ScheduleWallpaper/CustomBackgroundUpload.jsx';
 import DesignGridSkeleton from '../DesignGridSkeleton.jsx';
 import AccountLoading from '../../components/AccountLoading.jsx';
-import { WallpaperSearchField } from '../../components/WallpaperSearch.jsx';
 import CreatorAvatar from './CreatorAvatar.jsx';
 import { creatorAvatarKeys } from '../../../shared/creatorAvatars.js';
 import { communityWallpaperStyle } from '../../../shared/communityWallpaperStyle.js';
@@ -38,7 +33,12 @@ function artworkCardSize(device) {
   const previewWidth = device === 'laptop' ? 480 : 270;
   return { id: device, width: previewWidth, height: Math.round(previewWidth * height / width) };
 }
-const statuses = { in_review: 'In review', needs_changes: 'Needs changes', publishing: 'Publishing', published: 'Published', declined: 'Declined' };
+function formatShortDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+const statuses = { approved: 'Approved', pending: 'Pending', publishing: 'Pending', rejected: 'Rejected', deleted: 'Deleted' };
 let initialSession;
 
 async function openSession() {
@@ -83,6 +83,7 @@ function placeCardMenu(details) {
 
 function CreatorEntry({ children, action }) {
   return <div className="creator-entry">
+    <Link to="/" className="creator-entry-back"><ArrowLeft size={16} aria-hidden="true" />Back to home</Link>
     <section className="creator-entry-body">
       <div className="creator-entry-mascot" aria-hidden="true">
         <img src="/images/maker/maker-capybara-static-320.webp" alt="" width="320" height="320" />
@@ -100,10 +101,7 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
   const [choosingDevice, setChoosingDevice] = useState(false);
   const [uploadDevice, setUploadDevice] = useState('mobile');
   const [device, setDevice] = useState('mobile');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [devicesOpen, setDevicesOpen] = useState(true);
   const [sort, setSort] = useState('likes');
-  const [previewLayout, setPreviewLayout] = useState('stacked');
   const [viewing, setViewing] = useState(null);
   const [rows, setRows] = useState(null);
   const { downloads } = useDesignDownloads(device);
@@ -113,8 +111,7 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
-  const [filter, setFilter] = useState('all');
-  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('approved');
   const request = useRef(null);
   const heading = useRef(null);
 
@@ -159,7 +156,7 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
     setNotice('');
     try {
       await submissionsRequest({ action: 'delete', id: row.id, revision: row.revision });
-      setRows(current => current.filter(item => item.id !== row.id));
+      setRows(current => current.map(item => item.id === row.id ? { ...item, status: 'deleted' } : item));
       setConfirmDelete(null);
       setNotice('Artwork deleted.');
       heading.current?.focus();
@@ -167,20 +164,25 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
     finally { setSaving(false); }
   }
 
-  const search = query.trim().toLowerCase();
   const deviceCounts = rows && Object.fromEntries(templateDevices.map(option => [
     option, rows.filter(row => (row.device ?? 'mobile') === option).length,
   ]));
-  const matching = rows?.filter(row => (row.device ?? 'mobile') === device && (filter === 'all' || row.status === filter || (filter === 'in_review' && row.status === 'publishing'))
-    && row.title.toLowerCase().includes(search));
+  const deviceRows = rows?.filter(row => (row.device ?? 'mobile') === device);
+  const statusCounts = deviceRows && {
+    approved: deviceRows.filter(row => row.status === 'approved').length,
+    pending: deviceRows.filter(row => row.status === 'pending' || row.status === 'publishing').length,
+    rejected: deviceRows.filter(row => row.status === 'rejected').length,
+    deleted: deviceRows.filter(row => row.status === 'deleted').length,
+  };
+  const matching = deviceRows?.filter(row => row.status === filter || (filter === 'pending' && row.status === 'publishing'));
   const visible = matching && sortTemplatesByLikes(matching, likes, sort, downloads, row => `community-${row.id}`);
+  const deletingRow = confirmDelete ? rows?.find(row => row.id === confirmDelete) : null;
   const cardSize = artworkCardSize(device);
   const filters = [
-    ['all', 'All', ListFilter],
-    ['in_review', statuses.in_review, Clock],
-    ['needs_changes', statuses.needs_changes, Pencil],
-    ['published', statuses.published, CheckCircle2],
-    ['declined', statuses.declined, XCircle],
+    ['approved', statuses.approved],
+    ['pending', statuses.pending],
+    ['rejected', statuses.rejected],
+    ['deleted', statuses.deleted],
   ];
   const accountMenu = (inSidebar = false) => <details className="creator-account" onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
@@ -195,6 +197,7 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
         <ChevronDown size={15} aria-hidden="true" />
       </summary>
       <div className="creator-account-menu">
+        <div className="creator-account-menu-header">{profile.creatorName}</div>
         <Link to="/"><House size={16} aria-hidden="true" />Homepage</Link>
         <button type="button" aria-haspopup="dialog" disabled={saving} onClick={event => {
           const menu = event.currentTarget.closest('details');
@@ -205,124 +208,188 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
         <button type="button" disabled={signingOut || saving} onClick={onSignOut}><LogOut size={16} aria-hidden="true" />{signingOut ? 'Signing out…' : 'Sign out'}</button>
       </div>
     </details>;
-  return <div className="creator-portal" data-sidebar-collapsed={sidebarCollapsed}>
+  return <div className="creator-portal">
     <aside className="creator-sidebar" id="creator-sidebar" aria-label="Creator portal sidebar">
-      <CreatorBrand />
-      <button type="button" className="creator-sidebar-toggle" aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} aria-controls="creator-sidebar" onClick={() => setSidebarCollapsed(value => !value)}>
-        {sidebarCollapsed ? <ChevronRight size={18} aria-hidden="true" /> : <ChevronLeft size={18} aria-hidden="true" />}
-      </button>
+      <div className="creator-sidebar-header">
+        <CreatorBrand />
+      </div>
       <nav aria-label="Creator portal" className="creator-nav">
-        <button type="button" className="device-nav-parent" aria-label="My designs" aria-description={rows ? `${rows.length} designs` : undefined} aria-current="page" aria-expanded={devicesOpen} onClick={() => setDevicesOpen(open => !open)}>
+        <button type="button" aria-label="My designs" aria-current="page">
           <Images size={18} aria-hidden="true" /><span>My designs</span>
-          <DeviceNavCount count={rows ? rows.length : loading ? undefined : null} />
-          <ChevronDown className="device-nav-chevron" size={16} aria-hidden="true" />
         </button>
       </nav>
-      {devicesOpen && <div className="creator-device-nav device-nav-children" role="group" aria-label="Filter designs by device">
-        {templateDevices.map(option => <button key={option} type="button" aria-label={deviceLabels[option]} title={deviceLabels[option]} aria-description={deviceCounts ? `${deviceCounts[option]} designs` : undefined} aria-pressed={device === option} onClick={() => { setDevice(option); setPreviewLayout('stacked'); }}>
-          <DesignCardDevices devices={[option]} /><span className="creator-device-label">{deviceLabels[option]}</span>
-          <DeviceNavCount count={deviceCounts ? deviceCounts[option] : loading ? undefined : null} />
-        </button>)}
-      </div>}
-      {accountMenu(true)}
+      <Link to="/" className="creator-sidebar-home">
+        <ArrowLeft size={18} aria-hidden="true" /><span>Back to home</span>
+      </Link>
     </aside>
     <div className="creator-workspace">
       <header className="creator-topbar">
         <div>
+          <Link to="/" className="creator-mobile-back" aria-label="Back to homepage">
+            <ArrowLeft size={20} aria-hidden="true" />
+          </Link>
           <h1 ref={heading} tabIndex={-1}>My designs</h1>
-          <p>Upload wallpapers and track your Community submissions.</p>
         </div>
-        {accountMenu()}
+        {accountMenu(true)}
       </header>
       <div className="creator-content">
         {authError && <p className="creator-error" role="alert">{authError}</p>}
         <section className="creator-submissions" aria-label="Artwork list" aria-busy={loading}>
-            <div className="creator-toolbar">
-              <WallpaperSearchField value={query} onChange={setQuery} label="Search designs" placeholder="Search designs" iconLeft showPopular={false} />
-            </div>
-            <div className="creator-filters" role="group" aria-label="Sort and filter designs">
-              <SortPicker value={sort} onChange={setSort} />
-              <DevicePicker value={previewLayout} onChange={setPreviewLayout} label="Preview schedule layout" options={scheduleLayoutOptions(device).map(option => [option.value, option.label, layoutIcons[option.value]])} />
-              <DevicePicker value={filter} onChange={setFilter} label="Status" options={filters} />
-            </div>
-            {error && <div className="creator-error" role="alert">{error} <button className="creator-link" type="button" onClick={loadRows}>Refresh artwork</button></div>}
-            {loading && !rows && <DesignGridSkeleton label="Loading artwork" />}
-            {!loading && !error && visible?.length === 0 && <div className="gallery-empty-state" role="status">
-              <p>{search || filter !== 'all' ? 'No artwork matches your filters.' : `No ${deviceLabels[device].toLowerCase()} artwork yet.`}</p>
-              {(search || filter !== 'all') && <button className="button-secondary" type="button" onClick={() => { setFilter('all'); setQuery(''); }}>Clear filters</button>}
-            </div>}
-            <div className="admin-design-grid creator-design-grid" data-device={device} style={{ '--wallpaper-ratio': cardSize.width / cardSize.height }}>
-              <button className="gallery-upload-card creator-upload-tile" type="button" aria-haspopup="dialog" disabled={saving} onClick={() => setChoosingDevice(true)}>
-                <span className="gallery-upload-card-icon"><Plus size={28} aria-hidden="true" /></span>
-                <strong>Upload design</strong>
-              </button>
-              {visible?.map(row => <article key={row.id} className="admin-design">
-              <div className="admin-design-artwork">
-                <WallpaperCanvas lazy showLoadingSkeleton={false} schedule={sampleSchedule} template={{ ...communityWallpaperStyle, id: row.id, device, image: row.preview, scheduleLayout: previewLayout }}
-                  resolution={cardSize} className="block w-full h-auto" label={`${row.title} preview`} />
-                <span className={`admin-status ${row.status === 'published' ? 'admin-status-published' : ['in_review', 'needs_changes'].includes(row.status) ? 'admin-status-draft' : ''}`}>{statuses[row.status]}</span>
+            <div className="creator-mobile-bar">
+              <SegmentedTabs
+                className="creator-mobile-devices"
+                label="Filter designs by device"
+                value={device}
+                options={templateDevices.map(option => ({ id: option, label: deviceLabels[option], count: deviceCounts?.[option] }))}
+                onChange={setDevice}
+                labelClassName="creator-mobile-device-label"
+                countClassName="creator-mobile-count"
+              />
+              <div className="creator-mobile-sort">
+                <SortPicker value={sort} onChange={setSort} />
               </div>
-              <div className="admin-design-footer">
-                <div className="admin-design-info">
-                  <h2 title={row.title}>{row.title}</h2>
-                  <div className="admin-design-meta"><span className="text-muted">Community</span><DesignCardDevices devices={[device]} /></div>
+            </div>
+            <SegmentedTabs
+              className="creator-mobile-statuses"
+              label="Filter designs by status"
+              value={filter}
+              options={filters.map(([id, label]) => ({ id, label, count: statusCounts?.[id] }))}
+              onChange={setFilter}
+              countClassName="creator-mobile-count"
+            />
+            {error && <div className="creator-error" role="alert">{error} <button className="creator-link" type="button" onClick={loadRows}>Refresh artwork</button></div>}
+            {loading && !rows && <DesignGridSkeleton device={device} className="creator-design-grid" label="Loading artwork" />}
+            {!loading && !error && visible?.length === 0 && <div className="creator-empty-card" role="status">
+              <span className="creator-empty-icon" aria-hidden="true">
+                {filter === 'pending' ? <Clock size={22} /> : filter === 'rejected' ? <TriangleAlert size={22} /> : filter === 'deleted' ? <Trash2 size={22} /> : <Images size={22} />}
+              </span>
+              <p>No {statuses[filter].toLowerCase()} {deviceLabels[device].toLowerCase()} artwork yet.</p>
+              {['approved', 'pending'].includes(filter) && (
+                <button className="button-primary" type="button" disabled={saving} onClick={() => setChoosingDevice(true)}>
+                  <Plus size={16} aria-hidden="true" />Upload design
+                </button>
+              )}
+            </div>}
+            {visible?.length > 0 && <div className="admin-design-grid creator-design-grid" data-device={device} style={{ '--wallpaper-ratio': cardSize.width / cardSize.height }}>
+              {['approved', 'pending'].includes(filter) && <div className="creator-design-card creator-upload-card">
+                <button className="gallery-upload-card creator-upload-tile" type="button" aria-haspopup="dialog" disabled={saving} onClick={() => setChoosingDevice(true)}>
+                  <span className="gallery-upload-card-icon"><Plus size={28} aria-hidden="true" /></span>
+                  <strong>Upload design</strong>
+                </button>
+                <div className="creator-card-caption">
+                  <div className="creator-card-info">
+                    <h2>New design</h2>
+                    <span className="creator-upload-sub">Submit to gallery</span>
+                  </div>
                 </div>
-                <DesignCardStats
-                  downloads={row.status === 'published' ? downloads[`community-${row.id}`] : undefined}
-                  hearts={row.status === 'published' ? likes[`community-${row.id}`]?.count : undefined}
-                />
-                  {row.status !== 'publishing' && <details className="creator-card-actions admin-design-actions" onToggle={event => { if (event.currentTarget.open) placeCardMenu(event.currentTarget); }} onBlur={event => {
+              </div>}
+              {visible?.map(row => <article key={row.id} className="creator-design-card">
+                {row.status === 'approved' ? (
+                  <button type="button" className="creator-card-media" aria-haspopup="dialog" aria-label={`View details for ${row.title}`} onClick={() => setViewing(row)}>
+                    <WallpaperCanvas lazy showLoadingSkeleton={false} schedule={sampleSchedule} template={{ ...communityWallpaperStyle, id: row.id, device, image: row.preview, scheduleLayout: 'stacked' }}
+                      resolution={cardSize} className="block w-full h-auto" label={`${row.title} preview`} />
+                    <span className="creator-card-status is-published">{statuses[row.status]}</span>
+                  </button>
+                ) : ['publishing', 'deleted'].includes(row.status) ? (
+                  <div className="creator-card-media">
+                    <WallpaperCanvas lazy showLoadingSkeleton={false} schedule={sampleSchedule} template={{ ...communityWallpaperStyle, id: row.id, device, image: row.preview, scheduleLayout: 'stacked' }}
+                      resolution={cardSize} className="block w-full h-auto" label={`${row.title} preview`} />
+                    <span className={`creator-card-status ${row.status === 'publishing' ? 'is-draft' : 'is-declined'}`}>{statuses[row.status]}</span>
+                  </div>
+                ) : (
+                  <button type="button" className="creator-card-media" aria-haspopup="dialog" aria-label={`Edit ${row.title}`} disabled={saving || loading} onClick={() => { setConfirmDelete(null); setEditing(row); }}>
+                    <WallpaperCanvas lazy showLoadingSkeleton={false} schedule={sampleSchedule} template={{ ...communityWallpaperStyle, id: row.id, device, image: row.preview, scheduleLayout: 'stacked' }}
+                      resolution={cardSize} className="block w-full h-auto" label={`${row.title} preview`} />
+                    <span className={`creator-card-status ${row.status === 'pending' ? 'is-draft' : 'is-declined'}`}>{statuses[row.status]}</span>
+                  </button>
+                )}
+                <div className="creator-card-caption">
+                  <div className="creator-card-info">
+                    <h2 title={row.title}>{row.title}</h2>
+                    <DesignCardStats
+                      downloads={row.status === 'approved' ? downloads[`community-${row.id}`] : undefined}
+                      hearts={row.status === 'approved' ? likes[`community-${row.id}`]?.count : undefined}
+                    />
+                  </div>
+                  {!['publishing', 'deleted'].includes(row.status) && <details className="creator-card-actions" onToggle={event => { if (event.currentTarget.open) placeCardMenu(event.currentTarget); }} onBlur={event => {
                     if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
                   }} onKeyDown={event => {
                     if (event.key !== 'Escape') return;
                     event.currentTarget.open = false;
                     event.currentTarget.querySelector('summary')?.focus();
                   }}>
-                    <summary aria-label={`Actions for ${row.title}`}><MoreVertical size={20} aria-hidden="true" /></summary>
+                    <summary aria-label={`Actions for ${row.title}`}><MoreVertical size={18} aria-hidden="true" /></summary>
                     <div className="creator-card-menu" onClick={event => { event.currentTarget.parentElement.open = false; }}>
-                      {row.status === 'published' ? <button type="button" aria-haspopup="dialog" onClick={event => {
-                        event.currentTarget.closest('details').querySelector('summary').focus();
-                        setViewing(row);
-                      }}><Eye size={16} aria-hidden="true" />View</button> : <>
+                      {row.status === 'approved' ? (
+                        <button type="button" aria-haspopup="dialog" onClick={event => {
+                          event.currentTarget.closest('details').querySelector('summary').focus();
+                          setViewing(row);
+                        }}><Eye size={16} aria-hidden="true" />View details</button>
+                      ) : (
                         <button type="button" disabled={saving || loading} onClick={() => { setConfirmDelete(null); setEditing(row); }}>
-                          {row.status === 'needs_changes' ? <TriangleAlert className="creator-review-warning-icon" size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
-                          Edit{row.status === 'needs_changes' && <span className="sr-only">, changes requested</span>}
+                          {row.status === 'rejected' ? <TriangleAlert className="creator-review-warning-icon" size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
+                          Edit{row.status === 'rejected' && <span className="sr-only">, changes requested</span>}
                         </button>
-                        <button type="button" className="creator-danger" disabled={saving || loading} onClick={() => setConfirmDelete(row.id)}><Trash2 size={16} aria-hidden="true" />Delete</button>
-                      </>}
+                      )}
+                      <button type="button" className="creator-danger" disabled={saving || loading} onClick={() => setConfirmDelete(row.id)}><Trash2 size={16} aria-hidden="true" />Delete</button>
                     </div>
                   </details>}
-              </div>
-                {confirmDelete === row.id && <div className="creator-row-actions">
-                  <p>Delete this artwork?</p>
-                  <button className="creator-link" type="button" disabled={saving} onClick={() => setConfirmDelete(null)}>Cancel</button>
-                  <button className="creator-link creator-danger" type="button" disabled={saving} onClick={() => remove(row)}>{saving ? 'Deleting…' : 'Confirm delete'}</button>
-                </div>}
-            </article>)}
-            </div>
+                </div>
+              </article>)}
+            </div>}
         </section>
       </div>
     </div>
     {notice && <div className="creator-toast" role="status" aria-live="polite"><CheckCircle2 size={18} aria-hidden="true" /><span>{notice}</span><button type="button" className="creator-toast-close" aria-label="Dismiss notification" onClick={() => setNotice('')}><X size={16} aria-hidden="true" /></button></div>}
+    {deletingRow && <CreatorDialog heading="Delete design" busy={saving} onClose={() => setConfirmDelete(null)} className="creator-delete-dialog">
+      <p>Are you sure you want to delete <strong>{deletingRow.title}</strong>? It will be moved to Deleted.</p>
+      <div className="creator-dialog-actions">
+        <button type="button" className="button-secondary" disabled={saving} onClick={() => setConfirmDelete(null)}>Cancel</button>
+        <button type="button" className="button-primary creator-delete-confirm" disabled={saving} onClick={() => remove(deletingRow)}>{saving ? 'Deleting…' : 'Delete'}</button>
+      </div>
+    </CreatorDialog>}
     {profileOpen && <CreatorProfileDialog profile={profile} googlePhoto={googlePhoto} onClose={() => showProfile(false)} onSaved={next => {
       onProfileChange(next);
       showProfile(false);
     }} />}
-    {viewing && <CreatorDialog heading={viewing.title} onClose={() => setViewing(null)} previewDevice={device}>
-      <div className="design-preview-body">
-        <div className="admin-design-artwork creator-design-view-artwork">
-          <WallpaperCanvas schedule={sampleSchedule} template={{ ...communityWallpaperStyle, id: viewing.id, device, image: viewing.preview, scheduleLayout: previewLayout }}
-            resolution={cardSize} label={`${viewing.title} preview`} />
-          <span className="admin-status admin-status-published">{statuses[viewing.status]}</span>
+    {viewing && <CreatorDialog heading="Design details" className="creator-details-dialog" onClose={() => setViewing(null)}>
+      <div className="creator-details-body">
+        <div className="creator-details-hero">
+          <div className="creator-details-thumb">
+            <WallpaperCanvas schedule={sampleSchedule} template={{ ...communityWallpaperStyle, id: viewing.id, device: viewing.device ?? device, image: viewing.preview, scheduleLayout: 'stacked' }}
+              resolution={cardSize} className="block w-full h-full object-cover" label={`${viewing.title} preview`} />
+          </div>
+          <div className="creator-details-summary">
+            <h3>{viewing.title}</h3>
+            <div className="creator-details-badges">
+              <span className={`creator-card-status ${viewing.status === 'approved' ? 'is-published' : ['pending', 'publishing'].includes(viewing.status) ? 'is-draft' : 'is-declined'}`}>{statuses[viewing.status]}</span>
+            </div>
+          </div>
+        </div>
+        <div className="creator-details-stats">
+          <div>
+            <strong>{(downloads[`community-${viewing.id}`] ?? 0).toLocaleString()}</strong>
+            <span>Downloads</span>
+          </div>
+          <div>
+            <strong>{(likes[`community-${viewing.id}`]?.count ?? 0).toLocaleString()}</strong>
+            <span>Hearts</span>
+          </div>
+          <div>
+            <strong>{formatShortDate(viewing.createdAt ?? viewing.updatedAt)}</strong>
+            <span>Date added</span>
+          </div>
+        </div>
+        <div className="creator-details-status-card">
+          <span className="creator-details-status-icon" aria-hidden="true">
+            <CheckCircle2 size={18} />
+          </span>
+          <div>
+            <strong>Live in Community</strong>
+            <p>Your design is featured in the Community section of the SchedSnap Design Gallery.</p>
+          </div>
         </div>
       </div>
-      <footer className="creator-design-view-meta">
-        <div className="creator-design-view-collection">
-          <span className="text-muted">Community</span>
-          <DesignCardDevices devices={[device]} />
-        </div>
-        <DesignCardStats downloads={downloads[`community-${viewing.id}`]} hearts={likes[`community-${viewing.id}`]?.count} />
-      </footer>
     </CreatorDialog>}
     {choosingDevice && <BackgroundDeviceDialog device={device} onClose={() => setChoosingDevice(false)} onContinue={next => {
       setChoosingDevice(false);
@@ -331,10 +398,9 @@ function CreatorWorkspace({ profile, onProfileChange, googlePhoto, onSignOut, si
     }} />}
     {editing !== undefined && <SubmissionDialog editing={editing} device={editing ? editing.device ?? 'mobile' : uploadDevice} busy={saving} setBusy={setSaving} onClose={() => setEditing(undefined)} onSaved={submission => {
       setEditing(undefined);
-      if (!editing) { setDevice(uploadDevice); setPreviewLayout('stacked'); }
+      if (!editing) setDevice(uploadDevice);
       setNotice(editing ? 'Changes submitted for review.' : 'Submitted for review.');
-      setFilter('all');
-      setQuery('');
+      setFilter('pending');
       if (rows) {
         request.current?.abort();
         setRows(current => [submission, ...current.filter(row => row.id !== submission.id)]);
@@ -376,7 +442,7 @@ function CreatorDialog({ heading, busy, onClose, children, className = '', previ
 }
 
 function SubmissionDialog({ editing, device, busy, setBusy, onClose, onSaved }) {
-  const needsChanges = editing?.status === 'needs_changes';
+  const needsChanges = editing?.status === 'rejected';
   return <CreatorDialog heading={editing ? 'Edit design' : 'Upload design'} busy={busy} onClose={onClose} className="creator-upload-dialog">
     {(needsChanges || editing?.reviewNote) && <section className="creator-review-warning" aria-labelledby="creator-review-warning-title">
       <TriangleAlert size={18} aria-hidden="true" />
