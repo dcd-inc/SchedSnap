@@ -13,7 +13,7 @@ const maxUploadsPerHour = 12;
 const metadata = {
   title: z.string().trim().min(1).max(80),
   rights: z.literal(true),
-  aiGenerated: z.boolean(),
+  aiGenerated: z.boolean().optional(),
 };
 const id = z.uuid();
 const image = z.string().max(4 * Math.ceil(MAX_IMAGE_BYTES / 3));
@@ -227,11 +227,11 @@ export function createCreatorSubmissionsHandler({ env = process.env, fetcher = f
         const revision = randomUUID();
         const [saved] = row
           ? await tx`update schedsnap_creator.submissions set title = ${change.title}, artist = ${creatorName},
-              artwork_id = ${artworkId ?? row.artwork_id}, ai_generated = ${change.aiGenerated}, status = 'pending', review_note = null,
+              artwork_id = ${artworkId ?? row.artwork_id}, ai_generated = ${change.aiGenerated ?? row.ai_generated ?? null}, status = 'pending', review_note = null,
               revision = ${revision}, updated_at = now(), rights_accepted_at = now()
               where id = ${row.id} and owner_id = ${owner} returning *`
           : await tx`insert into schedsnap_creator.submissions (id, owner_id, artwork_id, title, artist, revision, ai_generated, device)
-              values (${change.id}, ${owner}, ${artworkId}, ${change.title}, ${creatorName}, ${revision}, ${change.aiGenerated}, ${change.device}) returning *`;
+              values (${change.id}, ${owner}, ${artworkId}, ${change.title}, ${creatorName}, ${revision}, ${change.aiGenerated ?? null}, ${change.device}) returning *`;
         return saved;
       });
       response.status(200).json({ submission: submission ? view(submission) : null });

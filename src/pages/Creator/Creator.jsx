@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { googleAvatarUrl, supabase } from '../../lib/creatorAuth.js';
 import useDesignDownloads from '../../lib/useDesignDownloads.js';
 import useDesignLikes from '../../lib/useDesignLikes.js';
-import { ArrowLeft, CheckCircle2, ChevronDown, Clock, Eye, House, ImagePlus, Images, LoaderCircle, LogOut, MoreVertical, Pencil, Plus, Trash2, TriangleAlert, UserRound, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ChevronDown, Clock, Eye, House, ImagePlus, Images, LoaderCircle, LogOut, MoreVertical, Pencil, Plus, RefreshCw, Trash2, TriangleAlert, UserRound, X } from 'lucide-react';
 import BrandMark from '../../components/BrandMark.jsx';
 import DesignCardStats from '../DesignCardStats.jsx';
 import SortPicker from '../../components/SortPicker.jsx';
@@ -531,7 +531,6 @@ function SubmissionForm({ editing, device, busy, setBusy, onCancel, onSaved }) {
   const [cropError, setCropError] = useState('');
   const [title, setTitle] = useState(editing?.title ?? '');
   const [rights, setRights] = useState(false);
-  const [aiGenerated, setAiGenerated] = useState(editing?.aiGenerated === true);
   const submissionId = useRef(editing?.id ?? crypto.randomUUID());
   const fileInput = useRef(null);
   useEffect(() => () => { if (source) URL.revokeObjectURL(source.url); }, [source]);
@@ -581,7 +580,7 @@ function SubmissionForm({ editing, device, busy, setBusy, onCancel, onSaved }) {
     try {
       const change = editing ? { action: 'update', revision: editing.revision } : { action: 'create', device };
       const { submission } = await submissionsRequest({
-        ...change, id: submissionId.current, title, rights, aiGenerated,
+        ...change, id: submissionId.current, title, rights,
         ...(prepared && { image: prepared.image }),
       });
       onSaved(submission);
@@ -592,39 +591,36 @@ function SubmissionForm({ editing, device, busy, setBusy, onCancel, onSaved }) {
   const hasArtwork = Boolean(prepared || editing);
   return <>
     <form className="creator-form" onSubmit={submit} aria-busy={busy}>
+      <figure className="creator-preview" style={{ '--creator-preview-ratio': ratio }} onDragOver={event => event.preventDefault()} onDrop={event => {
+        event.preventDefault();
+        const [file] = event.dataTransfer.files;
+        if (!busy && file) void openCrop(file);
+      }}>
+        <div className="creator-preview-stage">
+          <input className="sr-only" id="creator-artwork" ref={fileInput} type="file" aria-describedby={hasArtwork ? undefined : 'creator-file-help'} accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={pick} />
+          <label className={hasArtwork ? 'creator-preview-replace' : 'creator-file-target'} htmlFor="creator-artwork" title={hasArtwork ? 'Change image' : undefined}>
+            {hasArtwork ? <RefreshCw size={18} aria-hidden="true" /> : <ImagePlus size={20} aria-hidden="true" />}
+            {hasArtwork ? <span className="sr-only">Change image</span> : <>
+              <strong>Choose<span className="creator-drop-hint"> or drop</span> an image</strong>
+              <span id="creator-file-help">JPG, PNG or WebP · up to 10 MB</span>
+            </>}
+          </label>
+          {prepared ? <WallpaperCanvas schedule={galleryScheduleFor({})} template={createCustomBackground(prepared.preview, device)} resolution={resolution} label="Artwork with a sample class schedule" /> :
+            editing && <img src={editing.preview} referrerPolicy="no-referrer" alt="Current submitted artwork" width={resolution.width} height={resolution.height} />}
+        </div>
+        <figcaption>
+          {prepared ? 'Wallpaper preview' : editing ? 'Current artwork' : `${deviceLabels[device]} preview`}
+          {prepared && <button type="button" className="creator-link" disabled={busy} onClick={() => openCrop(prepared.file)}>Crop again</button>}
+        </figcaption>
+      </figure>
       <div className="creator-form-fields">
         <label className="creator-field">Design name<input required maxLength={80} className="field-input" placeholder="e.g. Moonlit Garden" value={title} disabled={busy} onChange={event => setTitle(event.target.value)} /></label>
-        <label className="creator-ai-setting">
-          <span><strong id="creator-ai-label">Label as AI-generated</strong><small id="creator-ai-help">Turn this on if any part of the image was generated with AI.</small></span>
-          <input className="sr-only" type="checkbox" role="switch" aria-labelledby="creator-ai-label" aria-describedby="creator-ai-help" checked={aiGenerated} disabled={busy} onChange={event => setAiGenerated(event.target.checked)} />
-          <span className="creator-ai-switch" aria-hidden="true" />
-        </label>
         <div className="creator-rights">
           <input id="creator-rights" type="checkbox" aria-labelledby="creator-rights-text" required checked={rights} disabled={busy} onChange={event => setRights(event.target.checked)} />
           <span id="creator-rights-text"><label htmlFor="creator-rights">I own this design or have permission to share it, and I agree to the </label><Link className="text-link" to="/terms#community-submissions" target="_blank" rel="noopener noreferrer">Community submission terms</Link>.</span>
         </div>
         {error && <p className="creator-error" role="alert">{error}</p>}
       </div>
-      <figure className="creator-preview" style={{ '--creator-preview-ratio': ratio }} onDragOver={event => event.preventDefault()} onDrop={event => {
-        event.preventDefault();
-        const [file] = event.dataTransfer.files;
-        if (!busy && file) void openCrop(file);
-      }}>
-        <input className="sr-only" id="creator-artwork" ref={fileInput} type="file" aria-describedby={hasArtwork ? undefined : 'creator-file-help'} accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={pick} />
-        <label className={hasArtwork ? 'creator-preview-replace' : 'creator-file-target'} htmlFor="creator-artwork" title={hasArtwork ? 'Change image' : undefined}>
-          <ImagePlus size={20} aria-hidden="true" />
-          {hasArtwork ? <span className="sr-only">Change image</span> : <>
-            <strong>Choose<span className="creator-drop-hint"> or drop</span> an image</strong>
-            <span id="creator-file-help">JPG, PNG or WebP · up to 10 MB</span>
-          </>}
-        </label>
-        {prepared ? <WallpaperCanvas schedule={galleryScheduleFor({})} template={createCustomBackground(prepared.preview, device)} resolution={resolution} label="Artwork with a sample class schedule" /> :
-          editing && <img src={editing.preview} referrerPolicy="no-referrer" alt="Current submitted artwork" width={resolution.width} height={resolution.height} />}
-        <figcaption>
-          {prepared ? 'Wallpaper preview' : editing ? 'Current artwork' : `${deviceLabels[device]} preview`}
-          {prepared && <button type="button" className="creator-link" disabled={busy} onClick={() => openCrop(prepared.file)}>Crop again</button>}
-        </figcaption>
-      </figure>
       <footer className="creator-dialog-actions creator-upload-actions">
         <button type="button" className="button-secondary" disabled={busy} onClick={onCancel}>Cancel</button>
         <button type="submit" className="button-primary" disabled={busy}>{submitting ? <><LoaderCircle className="animate-spin motion-reduce:animate-none" size={16} aria-hidden="true" />Submitting…</> : editing ? 'Resubmit for review' : 'Submit for review'}</button>

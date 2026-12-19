@@ -82,7 +82,8 @@ test('submission writes require a creator profile and reject injected artist or 
   const api = fixture({ creatorName: null });
   const body = { action: 'update', id: item, revision, title: 'Test', rights: true, aiGenerated: false };
   assert.equal((await api.request(body)).status, 409);
-  assert.equal((await api.request({ ...body, aiGenerated: undefined })).status, 400);
+  assert.equal((await api.request({ ...body, aiGenerated: undefined })).status, 409);
+  assert.equal((await api.request({ ...body, aiGenerated: 'false' })).status, 400);
   assert.equal((await api.request({ ...body, artist: 'Someone else' })).status, 400);
   assert.equal((await api.request({ ...body, status: 'published' })).status, 400);
 });

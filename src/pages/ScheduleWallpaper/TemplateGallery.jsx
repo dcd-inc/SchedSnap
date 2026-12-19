@@ -144,7 +144,6 @@ export default function TemplateGallery({ onUpload, selectedId, settings = {}, s
           <div className="template-card-details">
             <button type="button" className="template-card-name" aria-haspopup="dialog" onClick={openPreview}>{item.name}</button>
             {item.collection !== 'noctis' && item.artistCredit && <p className="template-downloads break-words">By {item.artistCredit}</p>}
-            {item.collection === 'community' && item.aiGenerated === true && <span className="template-ai-label">AI-generated</span>}
             <p className="template-downloads">{downloads[item.id] === undefined ? 'Downloads unavailable' : `${downloads[item.id].toLocaleString()} ${downloads[item.id] === 1 ? 'download' : 'downloads'}`}</p>
           </div>
           <ClickSpark sparkColor="#be123c" sparkSize={14} sparkRadius={30} sparkCount={8} duration={500} disabled={!vote} style={{ width: 'auto', height: 'auto', flexShrink: 0 }}>
@@ -178,7 +177,7 @@ export function DesignPreview({ template, schedule, resolution, onClose, onSelec
     return () => { node.close(); document.body.style.overflow = overflow; if (trigger?.isConnected) trigger.focus(); };
   }, []);
   return <dialog ref={dialog} className="design-preview-dialog" data-custom-background={template.customBackground || undefined} data-device={resolution.id} data-orientation={resolution.width > resolution.height ? 'landscape' : 'portrait'} style={{ '--design-preview-ratio': resolution.width / resolution.height }} aria-labelledby="design-preview-title" onCancel={onClose} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <header><div className="min-w-0"><h2 id="design-preview-title">{template.name}</h2>{template.collection !== 'noctis' && template.artistCredit && <p className="template-downloads break-words">By {template.artistCredit}</p>}{template.collection === 'community' && template.aiGenerated === true && <span className="template-ai-label">AI-generated</span>}</div><button type="button" className="template-modal-control" aria-label="Close design preview" onClick={onClose}><X size={20} aria-hidden="true" /></button></header>
+    <header><div className="min-w-0"><h2 id="design-preview-title">{template.name}</h2>{template.collection !== 'noctis' && template.artistCredit && <p className="template-downloads break-words">By {template.artistCredit}</p>}</div><button type="button" className="template-modal-control" aria-label="Close design preview" onClick={onClose}><X size={20} aria-hidden="true" /></button></header>
     <div className="design-preview-body">
       <button type="button" className="design-preview-enlarge" aria-label={`Enlarge ${template.name} preview`} aria-haspopup="dialog" onClick={() => setEnlarged(true)}><WallpaperCanvas schedule={schedule?.classes.length ? schedule : previewSchedule(template)} template={template} resolution={resolution} className="block h-auto w-full" label={`${template.name} with ${schedule?.classes.length ? 'your' : 'sample'} classes`} /></button>
       {!schedule?.classes.length && <p className="design-preview-sample-note">Previewing with sample schedule</p>}

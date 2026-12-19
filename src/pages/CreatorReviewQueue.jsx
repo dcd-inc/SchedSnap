@@ -170,7 +170,6 @@ function ReviewDialog({ row, busy, error, note, setNote, onClose, onSubmit }) {
       <img src={row.preview} referrerPolicy="no-referrer" alt={`Artwork for ${row.title}`} />
       <form onSubmit={event => { event.preventDefault(); if (!busy) onSubmit('approve'); }}>
         <p>By {row.artist}</p>
-        <p>AI disclosure: {row.aiGenerated == null ? 'Not provided' : row.aiGenerated ? 'AI-generated' : 'No AI-generated content declared'}</p>
         {publishing ? <p>Retry to finish publishing.</p> : <label>Note to creator<textarea className="field-input" value={note} onChange={event => setNote(event.target.value)} maxLength={500} disabled={busy} rows={4} aria-describedby="review-note-help" /><small id="review-note-help">Required to request changes or decline.</small></label>}
         {error && <p className="admin-error" role="alert">{error}</p>}
         <footer className="admin-review-actions">

@@ -728,7 +728,6 @@ dialog.background-device-dialog footer > button, dialog.background-upload-guide 
 .gallery-filters-panel select:focus { outline: none; border-color: var(--color-muted); box-shadow: inset 0 0 0 1px var(--color-muted); }
 .gallery-filters-panel button { min-height: 44px; justify-self: start; }
 .template-downloads { margin: .125rem 0 0; color: var(--color-muted); font-size: .75rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
-.template-ai-label { display: inline-block; margin-top: 4px; padding: 2px 6px; border-radius: 4px; background: var(--color-soft); color: var(--color-ink); font-size: .75rem; line-height: 1.4; font-weight: 600; }
 @media (max-width: 640px) {
   .gallery-filter-label { display: none; }
   .gallery-filters-menu summary { padding: 12px; }
